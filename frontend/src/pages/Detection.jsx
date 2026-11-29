@@ -6,8 +6,7 @@ import { useForm } from 'react-hook-form'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 
-
-const Detection = () => {
+const Detection = ({ addReport }) => {
 
   const [success, setSuccess] = useState(false)
 
@@ -22,10 +21,9 @@ const Detection = () => {
 
   })
 
-
   const submit = (data) => {
 
-    console.log(data)
+    addReport(data)
 
     setSuccess(true)
 
@@ -33,10 +31,8 @@ const Detection = () => {
 
   }
 
-
   const inputStyle =
     "w-full px-4 py-3 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-
 
   return (
 
@@ -50,23 +46,18 @@ const Detection = () => {
         Report potholes and provide road information.
       </p>
 
+      <div className="bg-white p-6 md:p-8 rounded-xl shadow-md">
 
-      <div className="bg-white p-6 md:p-8 rounded-xl shadow-md w-full">
-
-        <h2 className="text-2xl font-bold text-gray-800 mb-6">
+        <h2 className="text-2xl font-bold mb-6">
           Pothole Report Form
         </h2>
-
 
         <form
           onSubmit={handleSubmit(submit)}
           className="flex flex-col gap-5"
         >
 
-          {/* Name */}
-
           <div>
-
             <label className="block font-semibold mb-2">
               Reporter Name
             </label>
@@ -77,17 +68,12 @@ const Detection = () => {
               className={inputStyle}
             />
 
-            <p className="text-red-500 text-sm mt-1">
+            <p className="text-red-500 text-sm">
               {errors.name?.message}
             </p>
-
           </div>
 
-
-          {/* Email */}
-
           <div>
-
             <label className="block font-semibold mb-2">
               Email Address
             </label>
@@ -99,17 +85,12 @@ const Detection = () => {
               className={inputStyle}
             />
 
-            <p className="text-red-500 text-sm mt-1">
+            <p className="text-red-500 text-sm">
               {errors.email?.message}
             </p>
-
           </div>
 
-
-          {/* Location */}
-
           <div>
-
             <label className="block font-semibold mb-2">
               Road Location
             </label>
@@ -120,17 +101,12 @@ const Detection = () => {
               className={inputStyle}
             />
 
-            <p className="text-red-500 text-sm mt-1">
+            <p className="text-red-500 text-sm">
               {errors.location?.message}
             </p>
-
           </div>
 
-
-          {/* Severity */}
-
           <div>
-
             <label className="block font-semibold mb-2">
               Pothole Severity
             </label>
@@ -140,30 +116,22 @@ const Detection = () => {
               className={inputStyle + " bg-white"}
               defaultValue=""
             >
-
               <option value="" disabled>
                 Select Severity
               </option>
 
               <option value="Low">Low</option>
-
               <option value="Medium">Medium</option>
-
               <option value="High">High</option>
 
             </select>
 
-            <p className="text-red-500 text-sm mt-1">
+            <p className="text-red-500 text-sm">
               {errors.severity?.message}
             </p>
-
           </div>
 
-
-          {/* Description */}
-
           <div>
-
             <label className="block font-semibold mb-2">
               Pothole Description
             </label>
@@ -175,33 +143,22 @@ const Detection = () => {
               className={inputStyle}
             />
 
-            <p className="text-red-500 text-sm mt-1">
+            <p className="text-red-500 text-sm">
               {errors.description?.message}
             </p>
-
           </div>
-
-
-          {/* Submit */}
 
           <button
             type="submit"
-            className="bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition"
+            className="bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700"
           >
             Submit Pothole Report
           </button>
 
-
-          {/* Success Message */}
-
           {success && (
-
             <div className="bg-green-100 text-green-700 p-4 rounded-lg font-semibold">
-
               Pothole report submitted successfully!
-
             </div>
-
           )}
 
         </form>
@@ -211,7 +168,6 @@ const Detection = () => {
     </div>
 
   )
-
 }
 
 export default Detection

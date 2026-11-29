@@ -36,6 +36,11 @@ const Sidebar = () => {
       <NavLink to="/settings" className={linkStyle}>
         Settings
       </NavLink>
+      
+       <NavLink to="/crash" className={linkStyle}>
+        Crash
+      </NavLink>
+
 
     </div>
   )
