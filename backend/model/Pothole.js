@@ -32,7 +32,15 @@ const potholeSchema = new mongoose.Schema({
     detectedDate: {
         type: Date,
         default: Date.now
-    }
+    },
+    imageUrl:{
+    type:String,
+    default:""
+ },
+ imagePublicId:{
+    type:String,
+    default:""
+ }
 });
 
 const Pothole = mongoose.model("Pothole", potholeSchema);

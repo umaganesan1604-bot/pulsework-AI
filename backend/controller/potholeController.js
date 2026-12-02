@@ -1,5 +1,6 @@
 
 import Pothole from "../model/Pothole.js";
+import { uploadToCloudinary } from "../utils/uploadToCloudinary.js";
 
 // Get all potholes
 export const getPotholes = async (req, res) => {
@@ -12,15 +13,36 @@ export const getPotholes = async (req, res) => {
 };
 
 // Add Detection
-export const addPothole = async (req, res) => {
-    try {
-        const pothole = await Pothole.create(req.body);
-        res.status(201).json(pothole);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
+ export const addPothole=async(req,res)=>{
+    try{
+    let imageUrl="";
+    let imagePublicId="";
+
+    if(req.file){
+        const result=await uploadToCloudinary(req.file.buffer);
+        imageUrl=result.secure_url;
+        imagePublicId=result.public_id;
+    }
+
+    const pothole=await Pothole.create({
+        potholeId:req.body.potholeId,
+        location:req.body.location,
+        severity:req.body.severity,
+        status:req.body.status,
+        description:req.body.description,   
+        detectedDate:req.body.detectedDate,
+        imageUrl: imageUrl,
+        imagePublicId: imagePublicId
+    });
+    if(!pothole){
+        return res.status(400).json({message:"Pothole not created"});
+    }else{
+    res.status(201).json({message: "Pothole created successfully",pothole});
+    }
+    }catch(err){
+        res.status(500).json({message:err.message});
     }
 };
-
 // Get one report
 export const getPothole = async (req, res) => {
     try {
