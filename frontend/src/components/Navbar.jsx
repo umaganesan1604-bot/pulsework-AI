@@ -31,7 +31,12 @@ const Navbar = () => {
         <NavLink to="/admin" className={linkStyle}>
           Admin
         </NavLink>
-
+        <NavLink to="/register" className={linkStyle}>
+          Register
+        </NavLink>
+   <NavLink to="/login" className={linkStyle}>
+          Login
+        </NavLink>
       </div>
 
     </nav>

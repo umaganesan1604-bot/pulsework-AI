@@ -27,3 +27,20 @@ export const deletePothole = async (id) => {
     const response = await api.delete(`/${id}`);
     return response.data;
 };
+//register pothole
+export const registerPothole = async (pothole) => {
+    const response = await api.post("/register", pothole);
+    return response.data;
+};
+
+//login pothole
+ export const loginPothole=async (pothole)=>{
+    const response=await api.post("/login",pothole,{withCredentials:true});
+    return response.data;
+};
+
+//get pothole profile
+export const getProfile=async ()=>{
+    const response=await api.get("/profile",{withCredentials:true});
+    return response.data;
+};

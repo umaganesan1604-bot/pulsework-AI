@@ -14,7 +14,8 @@ import Admin from './pages/Admin'
 import Home from './pages/Home'
 import About from './pages/About'
 import Crash from './pages/Crash'
-
+import Register from './pages/Register';
+import Login from './pages/Login';
 import { Routes, Route } from 'react-router-dom'
 
 const App = () => {
@@ -44,7 +45,8 @@ const App = () => {
             <Route path="/home" element={<Home />} />
             <Route path="/about" element={<About />} />
             <Route path="/admin" element={<Admin />} />
-
+            <Route path="/register" element={<Register />} />
+            <Route path="/login" element={<Login />} />
             <Route
               path="/detection"
               element={<Detection addReport={addReport} />}
