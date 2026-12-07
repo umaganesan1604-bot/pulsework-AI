@@ -16,6 +16,7 @@ import About from './pages/About'
 import Crash from './pages/Crash'
 import Register from './pages/Register';
 import Login from './pages/Login';
+import Chatbot from './pages/Chatbot'
 import { Routes, Route } from 'react-router-dom'
 
 const App = () => {
@@ -47,6 +48,7 @@ const App = () => {
             <Route path="/admin" element={<Admin />} />
             <Route path="/register" element={<Register />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/chatbot" element={<Chatbot />} />
             <Route
               path="/detection"
               element={<Detection addReport={addReport} />}

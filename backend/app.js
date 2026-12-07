@@ -5,7 +5,7 @@ import errorHandler from "./middleware/errorHandler.js";
 import potholeRouter from "./route/potholeRouter.js";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-
+import aiRouter from "./route/aiRouter.js";
 const app = express();
 app.use(cookieParser());
 app.use(cors({
@@ -17,6 +17,7 @@ app.use(cors({
 
 // read json data from request body
 app.use(express.json());
+app.use("/api/ai",aiRouter);
 
 // add security headers
 app.use(helmet());

@@ -129,7 +129,7 @@ export const registerPothole = async (req, res) => {
         const user = await User.create({
             potholeId,
             password: hashedPassword,
-            role: "user"
+            role: "admin"
         });
 
         return res.status(201).json({
