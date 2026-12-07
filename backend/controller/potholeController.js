@@ -4,10 +4,12 @@ import User from "../model/User.js";
 import { uploadToCloudinary } from "../utils/uploadToCloudinary.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import logger from "../utils/logger.js";
 // Get all potholes
 export const getPotholes = async (req, res) => {
     try {
         const pothole = await Pothole.find();
+        logger.info("All Users Fetched");
         res.status(200).json(pothole);
     } catch (err) {
         res.status(500).json({ message: err.message });
@@ -36,6 +38,11 @@ export const getPotholes = async (req, res) => {
         imageUrl: imageUrl,
         imagePublicId: imagePublicId
     });
+
+     //audit log
+    logger.info("User Added",{
+        studentId:student._id
+    });
     if(!pothole){
         return res.status(400).json({message:"Pothole not created"});
     }else{
@@ -55,6 +62,7 @@ export const getPothole = async (req, res) => {
                 message: "Pothole not found"
             });
         }
+        
 
         res.status(200).json(pothole);
 
@@ -77,7 +85,10 @@ export const updatePothole = async (req, res) => {
                 message: "Pothole not found"
             });
         }
-
+ //Audit log
+     logger.info("User Updated",{
+        studentId:student._id
+    });               
         res.status(200).json(pothole);
 
     } catch (err) {
@@ -95,6 +106,10 @@ export const deletePothole = async (req, res) => {
                 message: "Pothole not found"
             });
         }
+         //Audit log
+     logger.info("User Deleted",{
+        studentId:student._id
+    });               
 
         res.status(200).json({
             message: "Pothole deleted successfully"
@@ -131,6 +146,10 @@ export const registerPothole = async (req, res) => {
             password: hashedPassword,
             role: "admin"
         });
+         //audit logs
+         logger.info("user Registered",{
+        studentId:student._id
+    });
 
         return res.status(201).json({
             success: true,
@@ -184,6 +203,11 @@ export const loginPothole = async (req, res) => {
                 message: "Invalid password"
             });
         }
+         //audit logs
+         logger.info("User Logged in",{
+        userId:user._id,
+       
+    });
 
         // 4. Generate JWT token
         const token = jwt.sign(
@@ -244,6 +268,57 @@ export const getProfile = async (req, res) => {
 
     } catch (error) {
         res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
+// Dashboard Statistics
+export const getPotholeStats = async (req, res) => {
+    try {
+        const startOfDay = new Date();
+        startOfDay.setHours(0, 0, 0, 0);
+
+        const endOfDay = new Date();
+        endOfDay.setHours(23, 59, 59, 999);
+
+        const [
+            totalPotholes,
+            detectedToday,
+            pending,
+            inProgress,
+            resolved,
+            highSeverity
+        ] = await Promise.all([
+            Pothole.countDocuments(),
+            Pothole.countDocuments({
+                detectedDate: {
+                    $gte: startOfDay,
+                    $lte: endOfDay
+                }
+            }),
+            Pothole.countDocuments({ status: "Pending" }),
+            Pothole.countDocuments({ status: "In Progress" }),
+            Pothole.countDocuments({ status: "Resolved" }),
+            Pothole.countDocuments({ severity: "High" })
+        ]);
+
+        res.status(200).json({
+            success: true,
+            stats: {
+                totalPotholes,
+                detectedToday,
+                pending,
+                inProgress,
+                resolved,
+                highSeverity
+            }
+        });
+
+    } catch (error) {
+        console.log("Dashboard stats error:", error);
+        res.status(500).json({
+            success: false,
             message: error.message
         });
     }

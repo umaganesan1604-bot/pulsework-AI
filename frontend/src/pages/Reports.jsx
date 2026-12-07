@@ -3,7 +3,8 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: "http://localhost:5000/api/pothole"
+    baseURL: "http://localhost:5000/api/pothole",
+    withCredentials: true
 });
 
 const Reports = ({ reports = [] }) => {
@@ -11,34 +12,36 @@ const Reports = ({ reports = [] }) => {
     const [reportList, setReportList] = useState(reports);
     const [editId, setEditId] = useState(null);
     const [showAddForm, setShowAddForm] = useState(false);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [loading, setLoading] = useState(false);
 
-    // Add Report Form Data
-    const [newReport, setNewReport] = useState({
+    const initialReport = {
         potholeId: "",
         location: "",
         severity: "Low",
         status: "Pending",
         description: "",
         detectedDate: ""
-    });
+    };
 
-    // Edit Form Data
+    const [newReport, setNewReport] = useState(initialReport);
+
     const [editData, setEditData] = useState({
-        potholeId: "",
-        location: "",
-        severity: "",
-        status: "",
-        description: "",
-        detectedDate: ""
+        ...initialReport
     });
 
     // GET Reports
     const getReports = async () => {
         try {
+            setLoading(true);
+
             const response = await api.get("/");
             setReportList(response.data);
+
         } catch (error) {
             console.error("Error fetching reports:", error);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -63,16 +66,11 @@ const Reports = ({ reports = [] }) => {
 
             alert("Pothole report added successfully!");
 
-            setNewReport({
-                potholeId: "",
-                location: "",
-                severity: "Low",
-                status: "Pending",
-                description: "",
-                detectedDate: ""
-            });
+            window.dispatchEvent(new Event("potholeUpdated"));
 
+            setNewReport({ ...initialReport });
             setShowAddForm(false);
+
             getReports();
 
         } catch (error) {
@@ -105,7 +103,9 @@ const Reports = ({ reports = [] }) => {
                 detectedDate: editData.detectedDate || undefined
             });
 
-            alert("Pothole report updated successfully");
+            alert("Pothole report updated successfully!");
+
+            window.dispatchEvent(new Event("potholeUpdated"));
 
             setEditId(null);
             getReports();
@@ -116,79 +116,176 @@ const Reports = ({ reports = [] }) => {
         }
     };
 
-    // DELETE Report
-    const deleteReport = async (id) => {
+    // Search Reports
+    const filteredReports = reportList.filter((report) =>
+        `${report.potholeId} ${report.location} ${report.severity} ${report.status}`
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase())
+    );
 
-        if (!window.confirm("Are you sure you want to delete this report?")) {
-            return;
-        }
-
-        try {
-            await api.delete(`/${id}`);
-
-            alert("Report deleted successfully");
-            getReports();
-
-        } catch (error) {
-            console.error("Error deleting report:", error);
-            alert("Error deleting report");
+    // Severity Colors
+    const getSeverityStyle = (severity) => {
+        switch (severity) {
+            case "High":
+                return "bg-red-100 text-red-600";
+            case "Medium":
+                return "bg-orange-100 text-orange-600";
+            default:
+                return "bg-emerald-100 text-emerald-600";
         }
     };
 
+    // Status Colors
+    const getStatusStyle = (status) => {
+        switch (status) {
+            case "Resolved":
+                return "bg-emerald-100 text-emerald-700";
+            case "In Progress":
+                return "bg-blue-100 text-blue-700";
+            default:
+                return "bg-amber-100 text-amber-700";
+        }
+    };
+
+    const inputStyle =
+        "w-full px-4 py-3 rounded-xl border border-purple-100 bg-white text-gray-700 outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400 transition";
+
     return (
 
-        <div className="flex-1 bg-gray-100 p-8 min-h-screen">
+        <div className="flex-1 min-h-screen bg-[#F8F6FC] p-4 md:p-8">
 
-            <h1 className="text-3xl font-bold mb-6">
-                Reports
-            </h1>
+            {/* PAGE HEADER */}
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
 
-            <div className="bg-white p-6 rounded-xl shadow">
+                <div>
+                    <h1 className="text-3xl font-bold text-gray-800">
+                        Reports
+                    </h1>
 
-                <h2 className="text-2xl font-bold mb-5">
-                    Pothole Detection Reports
-                </h2>
-
-                <p className="text-gray-600 mb-5">
-                    Total Reports: {reportList.length}
-                </p>
-
-                {/* BUTTONS */}
-                <div className="flex gap-3 mb-5">
-
-                    <button
-                        className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded"
-                        onClick={getReports}
-                    >
-                        Get Reports
-                    </button>
-
-                    <button
-                        className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded"
-                        onClick={() => setShowAddForm(!showAddForm)}
-                    >
-                        + Add Report
-                    </button>
-
+                    <p className="text-gray-500 mt-2">
+                        Manage and monitor all detected pothole reports.
+                    </p>
                 </div>
 
-                {/* ADD REPORT FORM */}
-                {showAddForm && (
+                <button
+                    onClick={() => setShowAddForm(!showAddForm)}
+                    className="bg-[#9273C8] hover:bg-[#7958B5] text-white px-6 py-3 rounded-xl font-semibold shadow-md transition"
+                >
+                    + Add New Report
+                </button>
 
-                    <form
-                        onSubmit={addReport}
-                        className="bg-gray-50 border p-6 rounded-lg mb-6"
-                    >
+            </div>
 
-                        <h2 className="text-xl font-bold mb-5">
-                            Add New Pothole Report
-                        </h2>
+            {/* SUMMARY CARDS */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-purple-100">
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <p className="text-gray-500 text-sm font-medium">
+                                Total Reports
+                            </p>
 
-                            {/* Pothole ID */}
+                            <h2 className="text-3xl font-bold text-gray-800 mt-2">
+                                {reportList.length}
+                            </h2>
+                        </div>
+
+                        <div className="bg-purple-100 text-purple-600 p-4 rounded-xl text-xl">
+                            <i className="fa-solid fa-file-lines"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-purple-100">
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <p className="text-gray-500 text-sm font-medium">
+                                High Severity
+                            </p>
+
+                            <h2 className="text-3xl font-bold text-red-500 mt-2">
+                                {reportList.filter(r => r.severity === "High").length}
+                            </h2>
+                        </div>
+
+                        <div className="bg-red-100 text-red-500 p-4 rounded-xl text-xl">
+                            <i className="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-purple-100">
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <p className="text-gray-500 text-sm font-medium">
+                                Pending
+                            </p>
+
+                            <h2 className="text-3xl font-bold text-amber-500 mt-2">
+                                {reportList.filter(r => r.status === "Pending").length}
+                            </h2>
+                        </div>
+
+                        <div className="bg-amber-100 text-amber-600 p-4 rounded-xl text-xl">
+                            <i className="fa-solid fa-clock"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-purple-100">
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <p className="text-gray-500 text-sm font-medium">
+                                Resolved
+                            </p>
+
+                            <h2 className="text-3xl font-bold text-emerald-500 mt-2">
+                                {reportList.filter(r => r.status === "Resolved").length}
+                            </h2>
+                        </div>
+
+                        <div className="bg-emerald-100 text-emerald-600 p-4 rounded-xl text-xl">
+                            <i className="fa-solid fa-circle-check"></i>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            {/* ADD REPORT FORM */}
+            {showAddForm && (
+
+                <div className="bg-white rounded-2xl shadow-sm border border-purple-100 p-6 md:p-8 mb-8">
+
+                    <div className="flex justify-between items-center mb-6">
+
+                        <div>
+                            <h2 className="text-xl font-bold text-gray-800">
+                                Add New Pothole Report
+                            </h2>
+
+                            <p className="text-sm text-gray-500 mt-1">
+                                Enter the pothole detection details.
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setShowAddForm(false)}
+                            className="text-gray-400 hover:text-red-500 text-xl"
+                        >
+                            <i className="fa-solid fa-xmark"></i>
+                        </button>
+
+                    </div>
+
+                    <form onSubmit={addReport}>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
                             <div>
-                                <label className="block mb-2 font-medium">
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
                                     Pothole ID
                                 </label>
 
@@ -198,14 +295,13 @@ const Reports = ({ reports = [] }) => {
                                     value={newReport.potholeId}
                                     onChange={handleAddChange}
                                     placeholder="Enter Pothole ID"
-                                    className="border p-3 w-full rounded"
+                                    className={inputStyle}
                                     required
                                 />
                             </div>
 
-                            {/* Location */}
                             <div>
-                                <label className="block mb-2 font-medium">
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
                                     Location
                                 </label>
 
@@ -215,14 +311,13 @@ const Reports = ({ reports = [] }) => {
                                     value={newReport.location}
                                     onChange={handleAddChange}
                                     placeholder="Enter Location"
-                                    className="border p-3 w-full rounded"
+                                    className={inputStyle}
                                     required
                                 />
                             </div>
 
-                            {/* Severity */}
                             <div>
-                                <label className="block mb-2 font-medium">
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
                                     Severity
                                 </label>
 
@@ -230,8 +325,7 @@ const Reports = ({ reports = [] }) => {
                                     name="severity"
                                     value={newReport.severity}
                                     onChange={handleAddChange}
-                                    className="border p-3 w-full rounded"
-                                    required
+                                    className={inputStyle}
                                 >
                                     <option value="Low">Low</option>
                                     <option value="Medium">Medium</option>
@@ -239,9 +333,8 @@ const Reports = ({ reports = [] }) => {
                                 </select>
                             </div>
 
-                            {/* Status */}
                             <div>
-                                <label className="block mb-2 font-medium">
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
                                     Status
                                 </label>
 
@@ -249,8 +342,7 @@ const Reports = ({ reports = [] }) => {
                                     name="status"
                                     value={newReport.status}
                                     onChange={handleAddChange}
-                                    className="border p-3 w-full rounded"
-                                    required
+                                    className={inputStyle}
                                 >
                                     <option value="Pending">Pending</option>
                                     <option value="In Progress">In Progress</option>
@@ -258,9 +350,8 @@ const Reports = ({ reports = [] }) => {
                                 </select>
                             </div>
 
-                            {/* Date */}
                             <div>
-                                <label className="block mb-2 font-medium">
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
                                     Detected Date
                                 </label>
 
@@ -269,13 +360,12 @@ const Reports = ({ reports = [] }) => {
                                     name="detectedDate"
                                     value={newReport.detectedDate}
                                     onChange={handleAddChange}
-                                    className="border p-3 w-full rounded"
+                                    className={inputStyle}
                                 />
                             </div>
 
-                            {/* Description */}
                             <div>
-                                <label className="block mb-2 font-medium">
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
                                     Description
                                 </label>
 
@@ -285,26 +375,30 @@ const Reports = ({ reports = [] }) => {
                                     value={newReport.description}
                                     onChange={handleAddChange}
                                     placeholder="Enter Description"
-                                    className="border p-3 w-full rounded"
+                                    className={inputStyle}
                                     required
                                 />
                             </div>
 
                         </div>
 
-                        <div className="flex gap-3 mt-5">
+                        <div className="flex flex-wrap gap-3 mt-7">
 
                             <button
                                 type="submit"
-                                className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded"
+                                className="bg-[#9273C8] hover:bg-[#7958B5] text-white px-7 py-3 rounded-xl font-semibold transition"
                             >
+                                <i className="fa-solid fa-plus mr-2"></i>
                                 Submit Report
                             </button>
 
                             <button
                                 type="button"
-                                onClick={() => setShowAddForm(false)}
-                                className="bg-gray-500 hover:bg-gray-600 text-white px-5 py-2 rounded"
+                                onClick={() => {
+                                    setShowAddForm(false);
+                                    setNewReport({ ...initialReport });
+                                }}
+                                className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-7 py-3 rounded-xl font-semibold transition"
                             >
                                 Cancel
                             </button>
@@ -312,53 +406,115 @@ const Reports = ({ reports = [] }) => {
                         </div>
 
                     </form>
-                )}
 
-                {/* REPORTS TABLE */}
+                </div>
+
+            )}
+
+            {/* REPORTS TABLE */}
+            <div className="bg-white rounded-2xl shadow-sm border border-purple-100 overflow-hidden">
+
+                <div className="p-6 border-b border-purple-100 flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+
+                    <div>
+                        <h2 className="text-xl font-bold text-gray-800">
+                            Pothole Detection Reports
+                        </h2>
+
+                        <p className="text-sm text-gray-500 mt-1">
+                            View and update detected pothole records.
+                        </p>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-3">
+
+                        <div className="relative">
+                            <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+
+                            <input
+                                type="text"
+                                placeholder="Search reports..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-11 pr-4 py-3 border border-purple-100 rounded-xl outline-none focus:ring-2 focus:ring-purple-300 w-full sm:w-64"
+                            />
+                        </div>
+
+                        <button
+                            onClick={getReports}
+                            className="bg-purple-50 hover:bg-purple-100 text-[#7958B5] px-5 py-3 rounded-xl font-semibold transition"
+                        >
+                            <i className="fa-solid fa-rotate mr-2"></i>
+                            Refresh
+                        </button>
+
+                    </div>
+
+                </div>
+
                 <div className="overflow-x-auto">
 
-                    <table className="w-full text-left">
+                    <table className="w-full text-left min-w-[1000px]">
 
-                        <thead className="bg-blue-100">
+                        <thead className="bg-[#F3EEFA] text-[#654A91]">
+
                             <tr>
-                                <th className="p-4">S.No</th>
-                                <th className="p-4">Pothole ID</th>
-                                <th className="p-4">Location</th>
-                                <th className="p-4">Severity</th>
-                                <th className="p-4">Description</th>
-                                <th className="p-4">Status</th>
-                                <th className="p-4">Date</th>
-                                <th className="p-4">Actions</th>
+                                <th className="px-5 py-4 text-sm font-bold">S.No</th>
+                                <th className="px-5 py-4 text-sm font-bold">Pothole ID</th>
+                                <th className="px-5 py-4 text-sm font-bold">Location</th>
+                                <th className="px-5 py-4 text-sm font-bold">Severity</th>
+                                <th className="px-5 py-4 text-sm font-bold">Description</th>
+                                <th className="px-5 py-4 text-sm font-bold">Status</th>
+                                <th className="px-5 py-4 text-sm font-bold">Date</th>
+                                <th className="px-5 py-4 text-sm font-bold">Actions</th>
                             </tr>
+
                         </thead>
 
                         <tbody>
 
-                            {reportList.length === 0 ? (
+                            {loading ? (
 
                                 <tr>
-                                    <td
-                                        colSpan="8"
-                                        className="p-6 text-center text-gray-500"
-                                    >
-                                        No reports available.
+                                    <td colSpan="8" className="text-center py-12 text-purple-600">
+                                        Loading reports...
+                                    </td>
+                                </tr>
+
+                            ) : filteredReports.length === 0 ? (
+
+                                <tr>
+                                    <td colSpan="8" className="text-center py-12">
+
+                                        <i className="fa-solid fa-folder-open text-4xl text-purple-200 mb-3"></i>
+
+                                        <p className="text-gray-500 font-medium">
+                                            No reports found.
+                                        </p>
+
                                     </td>
                                 </tr>
 
                             ) : (
 
-                                reportList.map((report, index) => (
+                                filteredReports.map((report, index) => (
 
-                                    <tr key={report._id} className="border-b">
+                                    <tr
+                                        key={report._id}
+                                        className="border-b border-gray-100 hover:bg-purple-50/40 transition"
+                                    >
 
-                                        <td className="p-4">
+                                        <td className="px-5 py-4 text-gray-600">
                                             {index + 1}
                                         </td>
 
-                                        <td className="p-4">
+                                        {/* Pothole ID */}
+                                        <td className="px-5 py-4 font-semibold text-[#7958B5]">
+
                                             {editId === report._id ? (
+
                                                 <input
-                                                    className="border p-2 w-28"
+                                                    className="border border-purple-200 rounded-lg p-2 w-28 outline-none focus:ring-2 focus:ring-purple-200"
                                                     value={editData.potholeId}
                                                     onChange={(e) =>
                                                         setEditData({
@@ -367,13 +523,18 @@ const Reports = ({ reports = [] }) => {
                                                         })
                                                     }
                                                 />
+
                                             ) : report.potholeId}
+
                                         </td>
 
-                                        <td className="p-4">
+                                        {/* Location */}
+                                        <td className="px-5 py-4 text-gray-700">
+
                                             {editId === report._id ? (
+
                                                 <input
-                                                    className="border p-2 w-32"
+                                                    className="border border-purple-200 rounded-lg p-2 w-32 outline-none"
                                                     value={editData.location}
                                                     onChange={(e) =>
                                                         setEditData({
@@ -382,13 +543,18 @@ const Reports = ({ reports = [] }) => {
                                                         })
                                                     }
                                                 />
+
                                             ) : report.location}
+
                                         </td>
 
-                                        <td className="p-4">
+                                        {/* Severity */}
+                                        <td className="px-5 py-4">
+
                                             {editId === report._id ? (
+
                                                 <select
-                                                    className="border p-2"
+                                                    className="border border-purple-200 rounded-lg p-2 outline-none"
                                                     value={editData.severity}
                                                     onChange={(e) =>
                                                         setEditData({
@@ -401,13 +567,24 @@ const Reports = ({ reports = [] }) => {
                                                     <option value="Medium">Medium</option>
                                                     <option value="High">High</option>
                                                 </select>
-                                            ) : report.severity}
+
+                                            ) : (
+
+                                                <span className={`px-3 py-1.5 rounded-full text-xs font-bold ${getSeverityStyle(report.severity)}`}>
+                                                    {report.severity}
+                                                </span>
+
+                                            )}
+
                                         </td>
 
-                                        <td className="p-4">
+                                        {/* Description */}
+                                        <td className="px-5 py-4 text-gray-600 max-w-[200px]">
+
                                             {editId === report._id ? (
+
                                                 <input
-                                                    className="border p-2 w-40"
+                                                    className="border border-purple-200 rounded-lg p-2 w-40 outline-none"
                                                     value={editData.description}
                                                     onChange={(e) =>
                                                         setEditData({
@@ -416,13 +593,18 @@ const Reports = ({ reports = [] }) => {
                                                         })
                                                     }
                                                 />
+
                                             ) : report.description}
+
                                         </td>
 
-                                        <td className="p-4">
+                                        {/* Status */}
+                                        <td className="px-5 py-4">
+
                                             {editId === report._id ? (
+
                                                 <select
-                                                    className="border p-2"
+                                                    className="border border-purple-200 rounded-lg p-2 outline-none"
                                                     value={editData.status}
                                                     onChange={(e) =>
                                                         setEditData({
@@ -435,45 +617,77 @@ const Reports = ({ reports = [] }) => {
                                                     <option value="In Progress">In Progress</option>
                                                     <option value="Resolved">Resolved</option>
                                                 </select>
-                                            ) : report.status}
-                                        </td>
-
-                                        <td className="p-4">
-                                            {report.detectedDate
-                                                ? new Date(report.detectedDate).toLocaleDateString()
-                                                : "-"}
-                                        </td>
-
-                                        <td className="p-4">
-
-                                            {editId === report._id ? (
-
-                                                <button
-                                                    className="bg-green-600 text-white p-2 rounded"
-                                                    onClick={() => updateReport(report._id)}
-                                                >
-                                                    Update
-                                                </button>
 
                                             ) : (
 
-                                                <div className="flex flex-col gap-2">
+                                                <span className={`px-3 py-1.5 rounded-full text-xs font-bold ${getStatusStyle(report.status)}`}>
+                                                    {report.status}
+                                                </span>
+
+                                            )}
+
+                                        </td>
+
+                                        {/* Date */}
+                                        <td className="px-5 py-4 text-gray-600">
+
+                                            {editId === report._id ? (
+
+                                                <input
+                                                    type="date"
+                                                    className="border border-purple-200 rounded-lg p-2 outline-none"
+                                                    value={editData.detectedDate}
+                                                    onChange={(e) =>
+                                                        setEditData({
+                                                            ...editData,
+                                                            detectedDate: e.target.value
+                                                        })
+                                                    }
+                                                />
+
+                                            ) : (
+
+                                                report.detectedDate
+                                                    ? new Date(report.detectedDate).toLocaleDateString()
+                                                    : "-"
+
+                                            )}
+
+                                        </td>
+
+                                        {/* Actions */}
+                                        <td className="px-5 py-4">
+
+                                            {editId === report._id ? (
+
+                                                <div className="flex gap-2">
 
                                                     <button
-                                                        className="bg-yellow-500 text-white p-2 rounded"
-                                                        onClick={() => editReport(report)}
+                                                        onClick={() => updateReport(report._id)}
+                                                        className="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition"
                                                     >
-                                                        Edit
+                                                        <i className="fa-solid fa-check mr-1"></i>
+                                                        Save
                                                     </button>
 
                                                     <button
-                                                        className="bg-red-500 text-white p-2 rounded"
-                                                        onClick={() => deleteReport(report._id)}
+                                                        onClick={() => setEditId(null)}
+                                                        className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-2 rounded-lg text-sm font-semibold transition"
                                                     >
-                                                        Delete
+                                                        Cancel
                                                     </button>
 
                                                 </div>
+
+                                            ) : (
+
+                                                <button
+                                                    onClick={() => editReport(report)}
+                                                    className="bg-purple-100 hover:bg-purple-200 text-[#7958B5] px-4 py-2 rounded-lg text-sm font-semibold transition"
+                                                >
+                                                    <i className="fa-solid fa-pen-to-square mr-2"></i>
+                                                    Edit
+                                                </button>
 
                                             )}
 
@@ -491,6 +705,19 @@ const Reports = ({ reports = [] }) => {
 
                 </div>
 
+                {/* TABLE FOOTER */}
+                <div className="p-5 border-t border-purple-100 flex justify-between items-center">
+
+                    <p className="text-sm text-gray-500">
+                        Showing {filteredReports.length} of {reportList.length} reports
+                    </p>
+
+                    <span className="text-sm font-semibold text-[#7958B5]">
+                        PotholeSense AI
+                    </span>
+
+                </div>
+
             </div>
 
         </div>
@@ -498,4 +725,3 @@ const Reports = ({ reports = [] }) => {
 };
 
 export default Reports;
- 

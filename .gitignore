@@ -1,3 +1,4 @@
+
 # Environment variables
 .env
 .env.*
@@ -11,6 +12,12 @@ frontend/.env
 
 # Dependencies
 node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Logs
+backend/logs/
+*.log
 
 # Build files
 dist/

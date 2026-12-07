@@ -1,45 +1,77 @@
+
 import React from 'react'
 import { NavLink } from 'react-router-dom'
 
 const Navbar = () => {
 
   const linkStyle = ({ isActive }) =>
-    `px-4 py-2 rounded-lg font-semibold ${
+    `px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 ${
       isActive
-        ? 'bg-white text-blue-600'
-        : 'text-white hover:bg-blue-500'
+        ? 'bg-white text-violet-700 shadow-sm'
+        : 'text-white/90 hover:bg-white/20 hover:text-white'
     }`
 
   return (
 
-    <nav className="bg-blue-600 text-white p-5 flex flex-wrap justify-between items-center gap-4">
+    <nav className="bg-gradient-to-r from-violet-600 to-purple-500 text-white px-6 py-4 shadow-lg">
 
-      <h1 className="text-2xl font-bold">
-        Pothole Detection AI
-      </h1>
+      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row justify-between items-center gap-5">
 
-      <div className="flex flex-wrap items-center gap-3">
+        {/* Brand */}
 
-        <NavLink to="/home" className={linkStyle}>
-          Home
-        </NavLink>
+        <div className="flex items-center gap-3">
 
-        <NavLink to="/about" className={linkStyle}>
-          About
-        </NavLink>
+          <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center shadow-md">
 
-        <NavLink to="/admin" className={linkStyle}>
-          Admin
-        </NavLink>
-        <NavLink to="/register" className={linkStyle}>
-          Register
-        </NavLink>
-   <NavLink to="/login" className={linkStyle}>
-          Login
-        </NavLink>
-        <NavLink to="/chatbot" className={linkStyle}>
-          Chatbot
-        </NavLink>
+            <span className="text-2xl">🛣️</span>
+
+          </div>
+
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-wide">
+              PotholeSense <span className="text-purple-200">AI</span>
+            </h1>
+
+            <p className="text-xs text-purple-100 tracking-wider">
+              SMART ROAD MONITORING SYSTEM
+            </p>
+          </div>
+
+        </div>
+
+        {/* Navigation Links */}
+
+        <div className="flex flex-wrap justify-center items-center gap-2">
+
+          <NavLink to="/home" className={linkStyle}>
+            Home
+          </NavLink>
+
+          <NavLink to="/about" className={linkStyle}>
+            About
+          </NavLink>
+
+          <NavLink to="/admin" className={linkStyle}>
+            Admin
+          </NavLink>
+
+          <NavLink to="/register" className={linkStyle}>
+            Register
+          </NavLink>
+
+          <NavLink to="/login" className={linkStyle}>
+            Login
+          </NavLink>
+
+          <NavLink to="/chatbot" className={linkStyle}>
+            <span className="flex items-center gap-2">
+              <span>✦</span>
+              Chatbot
+            </span>
+          </NavLink>
+
+        </div>
+
       </div>
 
     </nav>

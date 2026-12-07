@@ -33,15 +33,7 @@ const potholeSchema = new mongoose.Schema({
         type: Date,
         default: Date.now
     },
-    password: {
-        type: String,
-        required: true
-    },
-    role: {
-        type: String,
-        enum: ["user", "admin"],
-        default: "user"
-    },
+   
     imageUrl:{
     type:String,
     default:""
