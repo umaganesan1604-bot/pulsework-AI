@@ -1,42 +1,53 @@
+
+import "dotenv/config";
+
 import dns from "node:dns";
-dns.setServers(["8.8.8.8","8.8.4.4"]);
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 import app from "./app.js";
-import dotenv from "dotenv";
-dotenv.config();
 import { createServer } from "node:http";
-import {Server} from "socket.io";
+import { Server } from "socket.io";
 import connectDB from "./config/db.js";
 import socketAuth from "./middleware/socketAuth.js";
 
+const PORT = process.env.PORT || 5000;
 
-const PORT = process.env.PORT;
-const server=createServer(app);
-const io=new Server(server,{
-    cors:{
-        origin:[
+const server = createServer(app);
+
+const io = new Server(server, {
+    cors: {
+        origin: [
             "http://localhost:5173",
             "http://localhost:5174"
         ],
-        credentials:true
+        credentials: true
     }
 });
-//check jwt before allowing connection
+
+// Authenticate Socket.IO connections
 io.use(socketAuth);
 
-//when frontend connects
-io.on("connection",(socket)=>{
-    console.log("User Connected:",socket.id);
+// Socket connection
+io.on("connection", (socket) => {
+    console.log("User Connected:", socket.id);
 
-    //when frontend desconnects
-    socket.on("disconnect",()=>{
-        console.log("User disconnected");
+    socket.on("disconnect", () => {
+        console.log("User disconnected:", socket.id);
     });
-}); 
+});
+
 async function startServer() {
-    await connectDB();
+    try {
+        await connectDB();
 
-    server.listen(PORT,()=>{
-        console.log("Server is running on port"+PORT);
-    });
+        server.listen(PORT, () => {
+            console.log(`Server is running on port ${PORT}`);
+        });
+
+    } catch (error) {
+        console.error("Server startup error:", error);
+        process.exit(1);
+    }
 }
+
 startServer();

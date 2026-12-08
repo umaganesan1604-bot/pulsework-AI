@@ -17,41 +17,48 @@ export const getPotholes = async (req, res) => {
 };
 
 // Add Detection
- export const addPothole=async(req,res)=>{
-    try{
-    let imageUrl="";
-    let imagePublicId="";
 
-    if(req.file){
-        const result=await uploadToCloudinary(req.file.buffer);
-        imageUrl=result.secure_url;
-        imagePublicId=result.public_id;
-    }
+export const addPothole = async (req, res) => {
+    try {
+        let imageUrl = "";
+        let imagePublicId = "";
 
-    const pothole=await Pothole.create({
-        potholeId:req.body.potholeId,
-        location:req.body.location,
-        severity:req.body.severity,
-        status:req.body.status,
-        description:req.body.description,   
-        detectedDate:req.body.detectedDate,
-        imageUrl: imageUrl,
-        imagePublicId: imagePublicId
-    });
+        if (req.file) {
+            const result = await uploadToCloudinary(req.file.buffer);
+            imageUrl = result.secure_url;
+            imagePublicId = result.public_id;
+        }
 
-     //audit log
-    logger.info("User Added",{
-        studentId:student._id
-    });
-    if(!pothole){
-        return res.status(400).json({message:"Pothole not created"});
-    }else{
-    res.status(201).json({message: "Pothole created successfully",pothole});
-    }
-    }catch(err){
-        res.status(500).json({message:err.message});
+        const pothole = await Pothole.create({
+            potholeId: req.body.potholeId,
+            location: req.body.location,
+            severity: req.body.severity,
+            status: req.body.status,
+            description: req.body.description,
+            detectedDate: req.body.detectedDate,
+            imageUrl: imageUrl,
+            imagePublicId: imagePublicId
+        });
+
+        // Audit log
+        logger.info("Pothole Added", {
+            userId: req.user?.id || "Test User"
+        });
+
+        return res.status(201).json({
+            message: "Pothole created successfully",
+            pothole
+        });
+
+    } catch (err) {
+        console.log("ADD POTHOLE ERROR:", err.message);
+
+        return res.status(500).json({
+            message: err.message
+        });
     }
 };
+
 // Get one report
 export const getPothole = async (req, res) => {
     try {
@@ -86,14 +93,15 @@ export const updatePothole = async (req, res) => {
             });
         }
  //Audit log
-     logger.info("User Updated",{
-        studentId:student._id
-    });               
+    logger.info("User Updated", {
+    userId: req.user?.id || "Test User"
+});
         res.status(200).json(pothole);
 
     } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
+    console.log("UPDATE ERROR:", err.message);
+    res.status(400).json({ message: err.message });
+}
 };
 
 // Delete report
@@ -107,17 +115,17 @@ export const deletePothole = async (req, res) => {
             });
         }
          //Audit log
-     logger.info("User Deleted",{
-        studentId:student._id
-    });               
-
+    logger.info("User Deleted", {
+    userId: req.user?.id || "Test User"
+});
         res.status(200).json({
             message: "Pothole deleted successfully"
         });
 
     } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
+    console.log("DELETE ERROR:", err.message);
+    res.status(400).json({ message: err.message });
+}
 };
 
 
@@ -148,7 +156,7 @@ export const registerPothole = async (req, res) => {
         });
          //audit logs
          logger.info("user Registered",{
-        studentId:student._id
+        userId:user.id
     });
 
         return res.status(201).json({
@@ -205,7 +213,7 @@ export const loginPothole = async (req, res) => {
         }
          //audit logs
          logger.info("User Logged in",{
-        userId:user._id,
+        userId:user.id,
        
     });
 
@@ -248,6 +256,32 @@ export const loginPothole = async (req, res) => {
     }
 };
 
+// LOGOUT USER
+export const logoutPothole = async (req, res) => {
+    try {
+        res.clearCookie("token", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/"
+        });
+
+        logger.info("User Logged out");
+
+        return res.status(200).json({
+            success: true,
+            message: "Logout successful"
+        });
+
+    } catch (error) {
+        console.log("Logout error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Logout failed"
+        });
+    }
+};
       //get profile 
 
 

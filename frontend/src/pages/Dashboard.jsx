@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import socket from '../services/socket';
 
@@ -22,9 +22,10 @@ function Dashboard() {
     const [message, setMessage] = useState('');
 
     // Fetch Dashboard Statistics
-    const fetchStats = async () => {
+    const fetchStats = useCallback(async () => {
         try {
             setError(false);
+            setLoading(true);
 
             const response = await fetch(
                 "http://localhost:5000/api/pothole/dashboard/stats",
@@ -36,20 +37,29 @@ function Dashboard() {
 
             const data = await response.json();
 
-            if (response.ok) {
-                setStats(data.stats);
-            } else {
-                console.log(data.message);
-                setError(true);
+            if (!response.ok) {
+                throw new Error(
+                    data.message || `HTTP Error: ${response.status}`
+                );
             }
 
+            if (!data.stats) {
+                throw new Error("Dashboard statistics not found");
+            }
+
+            setStats({
+                totalPotholes: data.stats.totalPotholes ?? 0,
+                detectedToday: data.stats.detectedToday ?? 0,
+                resolved: data.stats.resolved ?? 0
+            });
+
         } catch (error) {
-            console.log("Dashboard error:", error);
+            console.error("Dashboard error:", error);
             setError(true);
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     // Dashboard and Socket.io Events
     useEffect(() => {
@@ -123,6 +133,7 @@ function Dashboard() {
             ]);
         };
 
+        // Register listeners before connecting
         socket.on("connect", handleConnect);
         socket.on("disconnect", handleDisconnect);
         socket.on("connect_error", handleConnectError);
@@ -131,11 +142,15 @@ function Dashboard() {
         socket.on("notification:new", handleNotification);
         socket.on("chat:message", handleChatMessage);
 
+        // Connect socket
+        socket.connect();
+
         if (socket.connected) {
             setSocketConnected(true);
         }
 
         return () => {
+
             window.removeEventListener("potholeUpdated", handleUpdate);
 
             socket.off("connect", handleConnect);
@@ -145,20 +160,24 @@ function Dashboard() {
             socket.off("pothole:activity", handleActivity);
             socket.off("notification:new", handleNotification);
             socket.off("chat:message", handleChatMessage);
+
+            socket.disconnect();
         };
 
-    }, []);
+    }, [fetchStats]);
 
     // Send Chat Message
     const sendMessage = (e) => {
         e.preventDefault();
 
-        if (!message.trim() || !socketConnected) {
+        const trimmedMessage = message.trim();
+
+        if (!trimmedMessage || !socketConnected) {
             return;
         }
 
         socket.emit("chat:send", {
-            message: message.trim()
+            message: trimmedMessage
         });
 
         setMessage('');
@@ -257,6 +276,7 @@ function Dashboard() {
                         <span className={`inline-block w-2 h-2 rounded-full mr-2 ${
                             socketConnected ? 'bg-green-500' : 'bg-red-500'
                         }`}></span>
+
                         {socketConnected ? 'Live Connected' : 'Disconnected'}
                     </span>
 
@@ -266,7 +286,7 @@ function Dashboard() {
                         className="bg-white border border-purple-200 text-[#7958B5] px-5 py-3 rounded-xl font-semibold hover:bg-purple-50 transition shadow-sm disabled:opacity-50"
                     >
                         <i className="fa-solid fa-rotate mr-2"></i>
-                        Refresh Statistics
+                        {loading ? 'Loading...' : 'Refresh Statistics'}
                     </button>
 
                 </div>
@@ -337,8 +357,9 @@ function Dashboard() {
             {/* ERROR MESSAGE */}
             {error && (
                 <div className="bg-red-50 border border-red-200 text-red-600 rounded-xl p-4 mb-5 flex justify-between items-center gap-3">
+
                     <span className="text-sm">
-                        Unable to fetch dashboard statistics. Please check your backend connection.
+                        Unable to fetch dashboard statistics. Please check your backend connection or login session.
                     </span>
 
                     <button
@@ -347,6 +368,7 @@ function Dashboard() {
                     >
                         Retry
                     </button>
+
                 </div>
             )}
 
@@ -357,8 +379,7 @@ function Dashboard() {
 
                     <div
                         key={index}
-                        className={`bg-white rounded-2xl p-6 border ${card.border} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300`
-                        }
+                        className={`bg-white rounded-2xl p-6 border ${card.border} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300`}
                     >
 
                         <div className="flex justify-between items-start">

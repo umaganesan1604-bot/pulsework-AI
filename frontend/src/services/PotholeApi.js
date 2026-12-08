@@ -1,7 +1,9 @@
+
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: "http://localhost:5000/api/pothole"
+    baseURL: "http://localhost:5000/api/pothole",
+    withCredentials: true
 });
 
 // Get all potholes
@@ -27,20 +29,28 @@ export const deletePothole = async (id) => {
     const response = await api.delete(`/${id}`);
     return response.data;
 };
-//register pothole
+
+// Register pothole user
 export const registerPothole = async (pothole) => {
     const response = await api.post("/register", pothole);
     return response.data;
 };
 
-//login pothole
- export const loginPothole=async (pothole)=>{
-    const response=await api.post("/login",pothole,{withCredentials:true});
+// Login pothole user
+export const loginPothole = async (pothole) => {
+    const response = await api.post("/login", pothole);
     return response.data;
 };
 
-//get pothole profile
-export const getProfile=async ()=>{
-    const response=await api.get("/profile",{withCredentials:true});
+// Get user profile
+export const getProfile = async () => {
+    const response = await api.get("/profile");
     return response.data;
 };
+// LOGOUT
+export const logoutPothole = async () => {
+    const response = await api.post("/logout");
+    return response.data;
+};
+
+export default api;

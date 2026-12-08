@@ -9,6 +9,7 @@ import {
     deletePothole,
     registerPothole,
     loginPothole,
+    logoutPothole,
     getProfile,
     getPotholeStats
 } from "../controller/potholeController.js";
@@ -21,23 +22,25 @@ import roleMiddleware from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
 
-// REGISTER
+//REGISTER
 router.post(
     "/register",
     registerPothole
 );
 
-// LOGIN
+//LOGIN
 router.post("/login", loginPothole);
+//LOGOUT
+router.post("/logout", logoutPothole);
 
-// GET PROFILE
+//GET PROFILE
 router.get(
     "/profile",
     authMiddleware,
     getProfile
 );
 
-// UPLOAD IMAGE
+//UPLOAD IMAGE
 router.post("/upload", upload.single("file"), async (req, res) => {
     try {
         if (!req.file) {
@@ -61,15 +64,10 @@ router.post("/upload", upload.single("file"), async (req, res) => {
     }
 });
 
-// DASHBOARD STATISTICS
-router.get(
-    "/stats",
-    authMiddleware,
-    roleMiddleware("admin"),
-    getPotholeStats
-);
+//DASHBOARD STATISTICS
+router.get("/dashboard/stats", authMiddleware, getPotholeStats);
 
-// ADD POTHOLE
+//ADD POTHOLE
 router.post(
     "/",
     authMiddleware,
@@ -78,7 +76,7 @@ router.post(
     addPothole
 );
 
-// GET ALL POTHOLES
+//GET ALL POTHOLES
 router.get(
     "/",
     authMiddleware,
@@ -86,7 +84,7 @@ router.get(
     getPotholes
 );
 
-// GET ONE POTHOLE
+//GET ONE POTHOLE
 router.get(
     "/:id",
     authMiddleware,
@@ -94,7 +92,7 @@ router.get(
     getPothole
 );
 
-// UPDATE POTHOLE
+//UPDATE POTHOLE
 router.put(
     "/:id",
     authMiddleware,
@@ -103,12 +101,18 @@ router.put(
     updatePothole
 );
 
-// DELETE POTHOLE
+//DELETE POTHOLE
 router.delete(
     "/:id",
     authMiddleware,
     roleMiddleware("admin"),
     deletePothole
 );
+ 
+// router.post("/",addPothole);
+//  router.get("/",getPotholes);
+//  router.put("/:id",updatePothole);
+//  router.delete("/:id",deletePothole);
+//  router.get("/:id",getPothole);
 
 export default router;

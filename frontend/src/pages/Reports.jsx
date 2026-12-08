@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
@@ -113,6 +112,30 @@ const Reports = ({ reports = [] }) => {
         } catch (error) {
             console.error("Error updating report:", error);
             alert(error.response?.data?.message || "Error updating report");
+        }
+    };
+
+    // DELETE Report
+    const deleteReport = async (id) => {
+        const confirmDelete = window.confirm(
+            "Are you sure you want to delete this pothole report?"
+        );
+
+        if (!confirmDelete) return;
+
+        try {
+            await api.delete(`/${id}`);
+
+            setReportList((prevReports) =>
+                prevReports.filter((report) => report._id !== id)
+            );
+
+            alert("Pothole report deleted successfully!");
+            window.dispatchEvent(new Event("potholeUpdated"));
+
+        } catch (error) {
+            console.error("Error deleting report:", error);
+            alert(error.response?.data?.message || "Error deleting report");
         }
     };
 
@@ -681,13 +704,23 @@ const Reports = ({ reports = [] }) => {
 
                                             ) : (
 
-                                                <button
-                                                    onClick={() => editReport(report)}
-                                                    className="bg-purple-100 hover:bg-purple-200 text-[#7958B5] px-4 py-2 rounded-lg text-sm font-semibold transition"
-                                                >
-                                                    <i className="fa-solid fa-pen-to-square mr-2"></i>
-                                                    Edit
-                                                </button>
+                                                <div className="flex gap-2">
+                                                    <button
+                                                        onClick={() => editReport(report)}
+                                                        className="bg-purple-100 hover:bg-purple-200 text-[#7958B5] px-4 py-2 rounded-lg text-sm font-semibold transition"
+                                                    >
+                                                        <i className="fa-solid fa-pen-to-square mr-2"></i>
+                                                        Edit
+                                                    </button>
+
+                                                    <button
+                                                        onClick={() => deleteReport(report._id)}
+                                                        className="bg-red-100 hover:bg-red-200 text-red-600 px-4 py-2 rounded-lg text-sm font-semibold transition"
+                                                    >
+                                                        <i className="fa-solid fa-trash mr-2"></i>
+                                                        Delete
+                                                    </button>
+                                                </div>
 
                                             )}
 

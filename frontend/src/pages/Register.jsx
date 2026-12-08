@@ -1,8 +1,11 @@
 
 import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { registerPothole } from "../services/PotholeApi";
 
 function Register() {
+
+    const navigate = useNavigate();
 
     const [form, setForm] = useState({
         potholeId: "",
@@ -13,6 +16,8 @@ function Register() {
         detectedDate: "",
         password: "",
     });
+
+    const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
         setForm({
@@ -25,11 +30,18 @@ function Register() {
         e.preventDefault();
 
         try {
-            await registerPothole(form);
-            alert("Pothole registered successfully");
+            setLoading(true);
+
+            const response = await registerPothole(form);
+
+            alert(response.message || "Registration successful");
+
+            navigate("/login", { replace: true });
 
         } catch (error) {
-            alert(error.response?.data?.message || "Error registering pothole");
+            alert(error.response?.data?.message || "Error registering account");
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -38,8 +50,6 @@ function Register() {
         <div className="min-h-screen bg-[#F8F7FF] flex justify-center items-center p-5">
 
             <div className="w-full max-w-2xl bg-white rounded-2xl shadow-xl border border-purple-100 overflow-hidden">
-
-                {/* Header */}
 
                 <div className="bg-gradient-to-r from-purple-600 to-indigo-500 p-7 md:p-8 text-center">
 
@@ -52,28 +62,24 @@ function Register() {
                     </h1>
 
                     <p className="text-purple-100 text-sm mt-2">
-                        Register a new pothole record
+                        Register a new account
                     </p>
 
                 </div>
-
-                {/* Form */}
 
                 <form onSubmit={handleSubmit} className="p-6 md:p-8">
 
                     <div className="mb-7">
                         <h2 className="text-2xl font-bold text-gray-800">
-                            Register Pothole
+                            Register
                         </h2>
 
                         <p className="text-gray-500 text-sm mt-2">
-                            Enter the pothole details below.
+                            Create your account to access PotholeSense AI.
                         </p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-                        {/* Pothole ID */}
 
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -91,8 +97,6 @@ function Register() {
                             />
                         </div>
 
-                        {/* Location */}
-
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-2">
                                 Location
@@ -108,8 +112,6 @@ function Register() {
                                 className="w-full border border-purple-200 bg-[#FBFAFF] rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-purple-400 transition"
                             />
                         </div>
-
-                        {/* Severity */}
 
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -127,8 +129,6 @@ function Register() {
                             />
                         </div>
 
-                        {/* Status */}
-
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-2">
                                 Status
@@ -144,8 +144,6 @@ function Register() {
                                 className="w-full border border-purple-200 bg-[#FBFAFF] rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-purple-400 transition"
                             />
                         </div>
-
-                        {/* Description */}
 
                         <div className="md:col-span-2">
                             <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -163,8 +161,6 @@ function Register() {
                             />
                         </div>
 
-                        {/* Detected Date */}
-
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-2">
                                 Detected Date
@@ -179,8 +175,6 @@ function Register() {
                                 className="w-full border border-purple-200 bg-[#FBFAFF] rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-purple-400 transition"
                             />
                         </div>
-
-                        {/* Password */}
 
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -200,15 +194,24 @@ function Register() {
 
                     </div>
 
-                    {/* Submit Button */}
-
                     <button
                         type="submit"
-                        className="w-full mt-7 bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2"
+                        disabled={loading}
+                        className="w-full mt-7 bg-purple-600 hover:bg-purple-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2"
                     >
                         <i className="fa-solid fa-user-plus"></i>
-                        Register Pothole
+                        {loading ? "Registering..." : "Register"}
                     </button>
+
+                    <p className="text-center text-sm text-gray-600 mt-5">
+                        Already have an account?{" "}
+                        <Link
+                            to="/login"
+                            className="text-purple-600 font-semibold hover:text-purple-800"
+                        >
+                            Login here
+                        </Link>
+                    </p>
 
                     <p className="text-center text-xs text-gray-400 mt-5">
                         Powered by PotholeSense AI

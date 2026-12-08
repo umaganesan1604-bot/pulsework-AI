@@ -1,35 +1,43 @@
 
 import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { loginPothole } from "../services/PotholeApi";
 
 function Login() {
 
   const [potholeId, setPotholeId] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
 
     try {
+      setLoading(true);
+
       const response = await loginPothole({
-        potholeId: potholeId,
-        password: password
+        potholeId,
+        password
       });
 
       alert(response.message);
-    }
-    catch (error) {
+
+      // Navigate to Dashboard after successful login
+      navigate("/dashboard", { replace: true });
+
+    } catch (error) {
       alert(error.response?.data?.message || error.message);
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-
     <div className="min-h-screen bg-[#F8F7FF] flex items-center justify-center p-5">
 
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-purple-100 overflow-hidden">
-
-        {/* Header */}
 
         <div className="bg-gradient-to-r from-purple-600 to-indigo-500 p-8 text-center">
 
@@ -47,8 +55,6 @@ function Login() {
 
         </div>
 
-        {/* Login Form */}
-
         <form onSubmit={handleLogin} className="p-7 md:p-8">
 
           <h2 className="text-2xl font-bold text-gray-800 mb-2">
@@ -58,8 +64,6 @@ function Login() {
           <p className="text-gray-500 text-sm mb-7">
             Enter your credentials to access your account.
           </p>
-
-          {/* Pothole ID */}
 
           <div className="mb-5">
 
@@ -84,8 +88,6 @@ function Login() {
 
           </div>
 
-          {/* Password */}
-
           <div className="mb-7">
 
             <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -109,17 +111,26 @@ function Login() {
 
           </div>
 
-          {/* Login Button */}
-
           <button
             type="submit"
-            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2"
+            disabled={loading}
+            className="w-full bg-purple-600 hover:bg-purple-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2"
           >
-            Login
+            {loading ? "Logging in..." : "Login"}
             <i className="fa-solid fa-arrow-right"></i>
           </button>
 
-          <p className="text-center text-xs text-gray-400 mt-6">
+          <p className="text-center text-sm text-gray-600 mt-6">
+            Don't have an account?{" "}
+            <Link
+              to="/register"
+              className="text-purple-600 font-semibold hover:text-purple-800"
+            >
+              Register here
+            </Link>
+          </p>
+
+          <p className="text-center text-xs text-gray-400 mt-5">
             Powered by PotholeSense AI
           </p>
 
@@ -128,7 +139,6 @@ function Login() {
       </div>
 
     </div>
-
   );
 }
 

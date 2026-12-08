@@ -12,7 +12,7 @@ const Sidebar = () => {
     }`
 
   const menuItems = [
-    { name: 'Dashboard', path: '/', icon: '📊', end: true },
+   { name: 'Dashboard', path: '/dashboard', icon: '📊', end: true },
     { name: 'Pothole Detection', path: '/detection', icon: '🔍' },
     { name: 'Road Map', path: '/roadmap', icon: '🗺️' },
     { name: 'Reports', path: '/reports', icon: '📋' },
