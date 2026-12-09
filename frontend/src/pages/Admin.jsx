@@ -1,26 +1,118 @@
 
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 
 const Admin = () => {
 
-  const stats = [
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    totalPotholes: 0,
+    resolved: 0
+  })
+
+  const [adminInfo, setAdminInfo] = useState({
+    adminName: "Admin",
+    email: "admin@gmail.com",
+    systemName: "Pothole Detection AI"
+  })
+
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+
+  // Fetch saved admin information
+  const fetchAdminInfo = () => {
+    try {
+      const storedSettings = localStorage.getItem("potholeSettings")
+
+      if (storedSettings) {
+        const settings = JSON.parse(storedSettings)
+
+        setAdminInfo({
+          adminName: settings.adminName || "Admin",
+          email: settings.email || "admin@gmail.com",
+          systemName: settings.systemName || "Pothole Detection AI"
+        })
+      }
+    } catch (err) {
+      console.error("Admin information error:", err)
+    }
+  }
+
+  // Fetch live dashboard statistics
+  const fetchStats = async () => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/pothole/dashboard/stats`,
+        {
+          method: "GET",
+          credentials: "include"
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch dashboard statistics")
+      }
+
+      const data = await response.json()
+
+      if (data.success) {
+        setStats({
+          totalUsers: data.stats.totalUsers,
+          totalPotholes: data.stats.totalPotholes,
+          resolved: data.stats.resolved
+        })
+
+        setError("")
+      }
+
+    } catch (err) {
+      console.error("Admin Dashboard Error:", err)
+      setError("Unable to load dashboard statistics")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+
+    fetchStats()
+    fetchAdminInfo()
+
+    const interval = setInterval(() => {
+      fetchStats()
+    }, 5000)
+
+    const handleUpdate = () => {
+      fetchStats()
+      fetchAdminInfo()
+    }
+
+    window.addEventListener("potholeUpdated", handleUpdate)
+
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener("potholeUpdated", handleUpdate)
+    }
+
+  }, [])
+
+  const cards = [
     {
       title: "Total Users",
-      value: "50",
+      value: stats.totalUsers,
       icon: "fa-users",
       color: "text-purple-600",
       bg: "bg-purple-100"
     },
     {
       title: "Total Potholes",
-      value: "120",
+      value: stats.totalPotholes,
       icon: "fa-road",
       color: "text-indigo-600",
       bg: "bg-indigo-100"
     },
     {
       title: "Resolved Issues",
-      value: "80",
+      value: stats.resolved,
       icon: "fa-circle-check",
       color: "text-violet-600",
       bg: "bg-violet-100"
@@ -48,7 +140,7 @@ const Admin = () => {
       {/* Statistics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
 
-        {stats.map((item, index) => (
+        {cards.map((item, index) => (
           <div
             key={index}
             className="bg-white p-6 rounded-2xl border border-purple-100 shadow-sm hover:shadow-md transition"
@@ -61,7 +153,7 @@ const Admin = () => {
                 </p>
 
                 <h2 className="text-3xl font-bold text-gray-800">
-                  {item.value}
+                  {loading ? "..." : item.value}
                 </h2>
               </div>
 
@@ -74,6 +166,12 @@ const Admin = () => {
         ))}
 
       </div>
+
+      {error && (
+        <div className="mt-4 text-red-500 text-sm">
+          {error}
+        </div>
+      )}
 
       {/* Admin Information */}
       <div className="mt-8 bg-white rounded-2xl border border-purple-100 shadow-sm overflow-hidden">
@@ -102,7 +200,18 @@ const Admin = () => {
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <p className="text-gray-500 font-medium">Admin Name</p>
-            <p className="text-gray-800 font-semibold">Administrator</p>
+            <p className="text-gray-800 font-semibold">
+              {adminInfo.adminName}
+            </p>
+          </div>
+
+          <div className="border-t border-gray-100"></div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p className="text-gray-500 font-medium">Email Address</p>
+            <p className="text-gray-800 font-semibold break-all">
+              {adminInfo.email}
+            </p>
           </div>
 
           <div className="border-t border-gray-100"></div>
@@ -119,7 +228,7 @@ const Admin = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <p className="text-gray-500 font-medium">System</p>
             <p className="text-gray-800 font-semibold">
-              Pothole Detection AI
+              {adminInfo.systemName}
             </p>
           </div>
 

@@ -61,13 +61,49 @@ function Dashboard() {
         }
     }, []);
 
+    // Fetch Activity History from MongoDB
+    const fetchActivities = useCallback(async () => {
+        try {
+            const response = await fetch(
+                "http://localhost:5000/api/pothole/activities",
+                {
+                    method: "GET",
+                    credentials: "include"
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Unable to fetch activities"
+                );
+            }
+
+            const formattedActivities = (data.activities || []).map(
+                (activity) => ({
+                    ...activity,
+                    id: activity._id,
+                    time: new Date(activity.createdAt)
+                })
+            );
+
+            setActivities(formattedActivities.slice(0, 10));
+
+        } catch (error) {
+            console.error("Activity History Error:", error);
+        }
+    }, []);
+
     // Dashboard and Socket.io Events
     useEffect(() => {
 
         fetchStats();
+        fetchActivities();
 
         const handleUpdate = () => {
             fetchStats();
+            fetchActivities();
         };
 
         window.addEventListener("potholeUpdated", handleUpdate);
@@ -93,15 +129,6 @@ function Dashboard() {
                 {
                     ...data,
                     id: Date.now() + Math.random(),
-                    time: new Date()
-                },
-                ...prev
-            ].slice(0, 10));
-
-            setNotifications((prev) => [
-                {
-                    id: Date.now() + Math.random(),
-                    text: data.message || "New pothole activity",
                     time: new Date()
                 },
                 ...prev
@@ -164,7 +191,7 @@ function Dashboard() {
             socket.disconnect();
         };
 
-    }, [fetchStats]);
+    }, [fetchStats, fetchActivities]);
 
     // Send Chat Message
     const sendMessage = (e) => {
@@ -281,7 +308,10 @@ function Dashboard() {
                     </span>
 
                     <button
-                        onClick={fetchStats}
+                        onClick={() => {
+                            fetchStats();
+                            fetchActivities();
+                        }}
                         disabled={loading}
                         className="bg-white border border-purple-200 text-[#7958B5] px-5 py-3 rounded-xl font-semibold hover:bg-purple-50 transition shadow-sm disabled:opacity-50"
                     >
@@ -444,7 +474,7 @@ function Dashboard() {
 
                             <div className="text-center py-12 text-gray-400">
                                 <i className="fa-solid fa-clock text-3xl mb-3"></i>
-                                <p className="text-sm">No live activities yet.</p>
+                                <p className="text-sm">No activities yet.</p>
                                 <p className="text-xs mt-1">New pothole updates will appear here.</p>
                             </div>
 
@@ -452,7 +482,10 @@ function Dashboard() {
 
                             activities.map((activity) => (
 
-                                <div key={activity.id} className="flex gap-3 p-3 bg-purple-50/60 rounded-xl">
+                                <div
+                                    key={activity.id}
+                                    className="flex gap-3 p-3 bg-purple-50/60 rounded-xl"
+                                >
 
                                     <div className="w-10 h-10 shrink-0 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600">
                                         <i className="fa-solid fa-bolt"></i>
@@ -468,7 +501,9 @@ function Dashboard() {
                                         </p>
 
                                         <p className="text-xs text-purple-500 mt-1">
-                                            {activity.time.toLocaleTimeString()}
+                                            {activity.time instanceof Date && !isNaN(activity.time)
+                                                ? activity.time.toLocaleString()
+                                                : 'Recent activity'}
                                         </p>
                                     </div>
 
@@ -517,7 +552,10 @@ function Dashboard() {
 
                             notifications.map((notification) => (
 
-                                <div key={notification.id} className="flex gap-3 p-3 bg-indigo-50/60 rounded-xl">
+                                <div
+                                    key={notification.id}
+                                    className="flex gap-3 p-3 bg-indigo-50/60 rounded-xl"
+                                >
 
                                     <div className="w-10 h-10 shrink-0 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600">
                                         <i className="fa-solid fa-bell"></i>
@@ -585,7 +623,10 @@ function Dashboard() {
 
                         messages.map((msg) => (
 
-                            <div key={msg.id} className="bg-white border border-purple-100 rounded-xl p-3 max-w-[85%]">
+                            <div
+                                key={msg.id}
+                                className="bg-white border border-purple-100 rounded-xl p-3 max-w-[85%]"
+                            >
 
                                 <p className="text-xs text-[#9273C8] font-bold mb-1">
                                     {msg.sender || msg.potholeId || 'Workspace Member'}

@@ -23,7 +23,7 @@ const io = new Server(server, {
         credentials: true
     }
 });
-
+app.set("io", io); 
 // Authenticate Socket.IO connections
 io.use(socketAuth);
 

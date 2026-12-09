@@ -11,8 +11,9 @@ import {
     loginPothole,
     logoutPothole,
     getProfile,
-    getPotholeStats
-} from "../controller/potholeController.js";
+    getPotholeStats,
+    getActivities
+ } from "../controller/potholeController.js";
 
 import validateSchema from "../middleware/validateSchema.js";
 import upload from "../middleware/upload.js";
@@ -31,7 +32,7 @@ router.post(
 //LOGIN
 router.post("/login", loginPothole);
 //LOGOUT
-router.post("/logout", logoutPothole);
+ router.post("/logout", logoutPothole);
 
 //GET PROFILE
 router.get(
@@ -65,16 +66,19 @@ router.post("/upload", upload.single("file"), async (req, res) => {
 });
 
 //DASHBOARD STATISTICS
-router.get("/dashboard/stats", authMiddleware, getPotholeStats);
-
+ router.get("/dashboard/stats", authMiddleware, getPotholeStats);
+router.get("/activities", authMiddleware, roleMiddleware("admin", "student"), getActivities);
 //ADD POTHOLE
+
 router.post(
     "/",
     authMiddleware,
     roleMiddleware("admin"),
+    upload.single("file"),
     validateSchema,
     addPothole
 );
+
 
 //GET ALL POTHOLES
 router.get(

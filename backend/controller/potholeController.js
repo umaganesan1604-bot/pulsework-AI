@@ -5,6 +5,7 @@ import { uploadToCloudinary } from "../utils/uploadToCloudinary.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import logger from "../utils/logger.js";
+import Activity from "../model/Activity.js";
 // Get all potholes
 export const getPotholes = async (req, res) => {
     try {
@@ -17,6 +18,8 @@ export const getPotholes = async (req, res) => {
 };
 
 // Add Detection
+
+
 
 export const addPothole = async (req, res) => {
     try {
@@ -40,10 +43,40 @@ export const addPothole = async (req, res) => {
             imagePublicId: imagePublicId
         });
 
-        // Audit log
-        logger.info("Pothole Added", {
-            userId: req.user?.id || "Test User"
+        // Save Activity History in MongoDB
+        await Activity.create({
+            message: `New pothole report ${pothole.potholeId} added`,
+            potholeId: pothole.potholeId,
+            action: "created"
         });
+
+        // Audit log using Winston
+        logger.info("Pothole Added", {
+            userId: req.user?.id || "Test User",
+            potholeId: pothole.potholeId
+        });
+
+        // Socket.IO Live Activity and Notification
+        const io = req.app.get("io");
+
+        console.log("Socket.IO available:", !!io);
+        console.log("Connected clients:", io?.engine.clientsCount);
+
+        const activityData = {
+            message: `New pothole report ${pothole.potholeId} added`,
+            potholeId: pothole.potholeId,
+            action: "created"
+        };
+
+        if (io) {
+            io.emit("pothole:activity", activityData);
+
+            io.emit("notification:new", {
+                message: `New pothole detected at ${pothole.location}`
+            });
+
+            console.log("Live activity emitted successfully");
+        }
 
         return res.status(201).json({
             message: "Pothole created successfully",
@@ -105,6 +138,7 @@ export const updatePothole = async (req, res) => {
 };
 
 // Delete report
+
 export const deletePothole = async (req, res) => {
     try {
         const pothole = await Pothole.findByIdAndDelete(req.params.id);
@@ -114,20 +148,51 @@ export const deletePothole = async (req, res) => {
                 message: "Pothole not found"
             });
         }
-         //Audit log
-    logger.info("User Deleted", {
-    userId: req.user?.id || "Test User"
-});
-        res.status(200).json({
+
+        // Save Activity History in MongoDB
+        await Activity.create({
+            message: `Pothole report ${pothole.potholeId} deleted`,
+            potholeId: pothole.potholeId,
+            action: "deleted"
+        });
+
+        // Audit log using Winston
+        logger.info("Pothole Deleted", {
+            userId: req.user?.id || "Test User",
+            potholeId: pothole.potholeId
+        });
+
+        // Socket.IO Live Activity and Notification
+        const io = req.app.get("io");
+
+        const activityData = {
+            message: `Pothole report ${pothole.potholeId} deleted`,
+            potholeId: pothole.potholeId,
+            action: "deleted"
+        };
+
+        if (io) {
+            io.emit("pothole:activity", activityData);
+
+            io.emit("notification:new", {
+                message: `Pothole report ${pothole.potholeId} has been deleted`
+            });
+
+            console.log("Pothole delete activity emitted successfully");
+        }
+
+        return res.status(200).json({
             message: "Pothole deleted successfully"
         });
 
     } catch (err) {
-    console.log("DELETE ERROR:", err.message);
-    res.status(400).json({ message: err.message });
-}
-};
+        console.log("DELETE ERROR:", err.message);
 
+        return res.status(400).json({
+            message: err.message
+        });
+    }
+};
 
 export const registerPothole = async (req, res) => {
     try {
@@ -308,6 +373,7 @@ export const getProfile = async (req, res) => {
 };
 
 // Dashboard Statistics
+
 export const getPotholeStats = async (req, res) => {
     try {
         const startOfDay = new Date();
@@ -317,6 +383,7 @@ export const getPotholeStats = async (req, res) => {
         endOfDay.setHours(23, 59, 59, 999);
 
         const [
+            totalUsers,
             totalPotholes,
             detectedToday,
             pending,
@@ -324,6 +391,7 @@ export const getPotholeStats = async (req, res) => {
             resolved,
             highSeverity
         ] = await Promise.all([
+            User.countDocuments(),
             Pothole.countDocuments(),
             Pothole.countDocuments({
                 detectedDate: {
@@ -340,6 +408,7 @@ export const getPotholeStats = async (req, res) => {
         res.status(200).json({
             success: true,
             stats: {
+                totalUsers,
                 totalPotholes,
                 detectedToday,
                 pending,
@@ -351,9 +420,31 @@ export const getPotholeStats = async (req, res) => {
 
     } catch (error) {
         console.log("Dashboard stats error:", error);
+
         res.status(500).json({
             success: false,
             message: error.message
+        });
+    }
+};
+
+export const getActivities = async (req, res) => {
+    try {
+        const activities = await Activity.find()
+            .sort({ createdAt: -1 })
+            .limit(20);
+
+        return res.status(200).json({
+            success: true,
+            activities
+        });
+
+    } catch (err) {
+        console.log("GET ACTIVITIES ERROR:", err.message);
+
+        return res.status(500).json({
+            success: false,
+            message: err.message
         });
     }
 };

@@ -1,319 +1,361 @@
 
-import React, { useState } from 'react'
+import { useState, useEffect } from "react";
+import { Button } from "../components/ui/button";
 
-import potholeSchema from '../lib/potholeSchema'
+function PotholeDetection() {
+  const [image, setImage] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [status, setStatus] = useState("Waiting for image");
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [location, setLocation] = useState("");
+  const [potholeId, setPotholeId] = useState("");
+  const [saved, setSaved] = useState(false);
 
-import { useForm } from 'react-hook-form'
+  function uploadImage(event) {
+    const selectedFile = event.target.files[0];
+    if (!selectedFile) return;
 
-import { zodResolver } from '@hookform/resolvers/zod'
+    if (!["image/jpeg", "image/png"].includes(selectedFile.type)) {
+      setError("Please select JPG, JPEG or PNG.");
+      return;
+    }
 
-const Detection = ({ addReport }) => {
+    if (selectedFile.size > 5 * 1024 * 1024) {
+      setError("Image size should be less than 5 MB.");
+      return;
+    }
 
-  const [success, setSuccess] = useState(false)
+    if (preview) URL.revokeObjectURL(preview);
 
-  const {
-    register,
-    reset,
-    handleSubmit,
-    formState: { errors }
-  } = useForm({
-
-    resolver: zodResolver(potholeSchema)
-
-  })
-
-  const submit = (data) => {
-
-    addReport(data)
-
-    setSuccess(true)
-
-    reset()
-
+    setImage(selectedFile);
+    setPreview(URL.createObjectURL(selectedFile));
+    setResult(null);
+    setPotholeId("");
+    setLocation("");
+    setSaved(false);
+    setError("");
+    setStatus("Image uploaded successfully");
   }
 
-  const inputStyle =
-    "w-full px-4 py-3.5 bg-[#faf9ff] border border-purple-200 rounded-xl outline-none focus:ring-2 focus:ring-violet-400 focus:border-violet-400 transition-all duration-200 text-gray-700 placeholder-gray-400"
+  async function detectPothole() {
+    try {
+      setLoading(true);
+      setError("");
+      setResult(null);
+      setStatus("Analyzing image with Gemini AI...");
 
-  const labelStyle =
-    "block text-sm font-semibold text-gray-700 mb-2"
+      const formData = new FormData();
+      formData.append("image", image);
+
+      const response = await fetch(
+        "http://localhost:5000/api/ai/detect",
+        {
+          method: "POST",
+          credentials: "include",
+          body: formData
+        }
+      );
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Detection failed");
+      }
+
+      setResult(data.result);
+
+      if (data.result.isPothole) {
+        setPotholeId(`POT-${Date.now()}`);
+        setStatus("Pothole detected successfully");
+      } else {
+        setStatus("No pothole detected");
+      }
+    } catch (err) {
+      setError(err.message || "Detection failed");
+      setStatus("Detection failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function saveReport() {
+    if (!location.trim()) {
+      setError("Please enter the pothole location.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError("");
+
+      const formData = new FormData();
+      formData.append("file", image);
+      formData.append("potholeId", potholeId);
+      formData.append("location", location.trim());
+      formData.append("severity", result.severity);
+      formData.append("status", "Pending");
+      formData.append("description", result.description);
+      formData.append("detectedDate", new Date().toISOString());
+
+      const response = await fetch(
+        "http://localhost:5000/api/pothole",
+        {
+          method: "POST",
+          credentials: "include",
+          body: formData
+        }
+      );
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to save report");
+      }
+
+      setSaved(true);
+      setStatus("Pothole report saved successfully");
+      window.dispatchEvent(new Event("potholeUpdated"));
+    } catch (err) {
+      setError(err.message || "Unable to save report");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   return (
+    <div className="min-h-screen bg-[#F8F6FC] p-4 sm:p-6 lg:p-8">
 
-    <div className="flex-1 min-w-0 bg-[#faf8ff] p-5 md:p-8 min-h-screen">
+      <div className="max-w-5xl mx-auto">
 
-      {/* Page Heading */}
-
-      <div className="mb-8">
-
-        <div className="flex items-center gap-3 mb-3">
-
-          <div className="w-12 h-12 rounded-xl bg-violet-100 flex items-center justify-center text-2xl">
-            🔍
-          </div>
-
-          <div>
-
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
-              Pothole Detection
-            </h1>
-
-            <p className="text-sm text-violet-600 font-medium">
-              Road Damage Reporting
-            </p>
-
-          </div>
-
+        {/* Page Heading */}
+        <div className="mb-7">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
+            Pothole Detection
+          </h1>
+          <p className="text-gray-500 mt-2 text-sm sm:text-base">
+            Upload a road image and let Gemini AI identify potholes.
+          </p>
         </div>
 
-        <p className="text-gray-500 text-sm md:text-base">
-          Report potholes and provide accurate road information to help improve road safety.
-        </p>
+        {/* Upload Card */}
+        <div className="bg-white rounded-2xl shadow-sm border border-purple-100 p-5 sm:p-7">
 
-      </div>
-
-      {/* Information Banner */}
-
-      <div className="bg-gradient-to-r from-violet-600 to-purple-500 rounded-2xl p-6 md:p-7 text-white mb-8 shadow-md">
-
-        <div className="flex items-center justify-between gap-4">
-
-          <div>
-
-            <h2 className="text-xl font-bold mb-2">
-              Help Make Roads Safer!
-            </h2>
-
-            <p className="text-sm text-purple-100 max-w-xl">
-              Your pothole reports help identify damaged roads and support better maintenance.
-            </p>
-
-          </div>
-
-          <div className="text-5xl hidden sm:block">
-            🛣️
-          </div>
-
-        </div>
-
-      </div>
-
-      {/* Report Form */}
-
-      <div className="bg-white rounded-2xl border border-purple-100 shadow-sm overflow-hidden">
-
-        {/* Form Header */}
-
-        <div className="px-6 md:px-8 py-6 border-b border-purple-100 bg-purple-50/50">
-
-          <h2 className="text-xl font-bold text-gray-800">
-            Pothole Report Form
+          <h2 className="text-lg font-bold text-gray-800 mb-2">
+            Upload Road Image
           </h2>
 
-          <p className="text-sm text-gray-500 mt-1">
-            Fill in the details below to submit a pothole report.
+          <p className="text-sm text-gray-500 mb-5">
+            Supported formats: JPG and PNG. Maximum size: 5 MB.
           </p>
 
-        </div>
-
-        <form
-          onSubmit={handleSubmit(submit)}
-          className="p-6 md:p-8 flex flex-col gap-6"
-        >
-
-          {/* Reporter Details */}
-
-          <div>
-
-            <h3 className="text-base font-bold text-violet-800 mb-5">
-              👤 Reporter Information
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-              <div>
-
-                <label className={labelStyle}>
-                  Reporter Name
-                </label>
-
-                <input
-                  {...register("name")}
-                  placeholder="Enter your full name"
-                  className={inputStyle}
-                />
-
-                <p className="text-red-500 text-xs mt-2">
-                  {errors.name?.message}
-                </p>
-
-              </div>
-
-              <div>
-
-                <label className={labelStyle}>
-                  Email Address
-                </label>
-
-                <input
-                  {...register("email")}
-                  type="email"
-                  placeholder="Enter your email address"
-                  className={inputStyle}
-                />
-
-                <p className="text-red-500 text-xs mt-2">
-                  {errors.email?.message}
-                </p>
-
-              </div>
-
+          <label className="flex flex-col items-center justify-center border-2 border-dashed border-purple-300 rounded-xl bg-[#FAF8FF] p-7 sm:p-10 cursor-pointer hover:bg-purple-50 hover:border-purple-500 transition">
+            <div className="w-14 h-14 rounded-full bg-purple-100 flex items-center justify-center text-3xl mb-3">
+              📷
             </div>
 
-          </div>
+            <span className="font-semibold text-purple-700">
+              Choose an image
+            </span>
 
-          <div className="border-t border-purple-100"></div>
+            <span className="text-xs text-gray-400 mt-2">
+              Click here to browse your files
+            </span>
 
-          {/* Pothole Details */}
+            <input
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={uploadImage}
+              className="hidden"
+            />
+          </label>
 
-          <div>
+          {/* Image Preview */}
+          {preview && (
+            <div className="mt-6">
+              <h3 className="font-semibold text-gray-700 mb-3">
+                Image Preview
+              </h3>
 
-            <h3 className="text-base font-bold text-violet-800 mb-5">
-              📍 Pothole Information
-            </h3>
-
-            <div className="flex flex-col gap-5">
-
-              <div>
-
-                <label className={labelStyle}>
-                  Road Location
-                </label>
-
-                <input
-                  {...register("location")}
-                  placeholder="Enter road name or location"
-                  className={inputStyle}
-                />
-
-                <p className="text-red-500 text-xs mt-2">
-                  {errors.location?.message}
-                </p>
-
-              </div>
-
-              <div>
-
-                <label className={labelStyle}>
-                  Pothole Severity
-                </label>
-
-                <select
-                  {...register("severity")}
-                  className={inputStyle + " bg-[#faf9ff]"}
-                  defaultValue=""
-                >
-
-                  <option value="" disabled>
-                    Select pothole severity
-                  </option>
-
-                  <option value="Low">
-                    Low - Minor Road Damage
-                  </option>
-
-                  <option value="Medium">
-                    Medium - Moderate Road Damage
-                  </option>
-
-                  <option value="High">
-                    High - Severe Road Damage
-                  </option>
-
-                </select>
-
-                <p className="text-red-500 text-xs mt-2">
-                  {errors.severity?.message}
-                </p>
-
-              </div>
-
-              <div>
-
-                <label className={labelStyle}>
-                  Pothole Description
-                </label>
-
-                <textarea
-                  {...register("description")}
-                  placeholder="Describe the pothole and road condition..."
-                  rows="5"
-                  className={inputStyle + " resize-none"}
-                />
-
-                <p className="text-red-500 text-xs mt-2">
-                  {errors.description?.message}
-                </p>
-
-              </div>
-
+              <img
+                src={preview}
+                alt="Road preview"
+                className="w-full max-w-md h-64 object-cover rounded-xl border border-purple-100"
+              />
             </div>
-
-          </div>
-
-          {/* Submit Button */}
-
-          <div className="border-t border-purple-100 pt-6">
-
-            <button
-              type="submit"
-              className="w-full md:w-auto px-8 py-3.5 bg-gradient-to-r from-violet-600 to-purple-500 text-white font-semibold rounded-xl shadow-md hover:shadow-lg hover:from-violet-700 hover:to-purple-600 transition-all duration-300"
-            >
-              Submit Pothole Report →
-            </button>
-
-            <p className="text-xs text-gray-400 mt-3">
-              Please verify your information before submitting.
-            </p>
-
-          </div>
-
-          {/* Success Message */}
-
-          {success && (
-
-            <div className="bg-green-50 border border-green-200 text-green-700 p-4 rounded-xl font-semibold flex items-center gap-3">
-
-              <span className="text-xl">
-                ✅
-              </span>
-
-              <span>
-                Pothole report submitted successfully!
-              </span>
-
-            </div>
-
           )}
 
-        </form>
+          {/* Status */}
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-gray-600">
+              Status:
+            </span>
+            <span className="text-sm text-purple-700 bg-purple-50 px-3 py-1 rounded-full">
+              {status}
+            </span>
+          </div>
+
+          {error && (
+            <p className="mt-4 text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+              {error}
+            </p>
+          )}
+
+          {/* Detect Button */}
+          <Button
+            onClick={detectPothole}
+            disabled={!image || loading || saving}
+            className="mt-6 w-full sm:w-auto bg-purple-600 hover:bg-purple-700 text-white px-7 py-3 rounded-xl disabled:opacity-50"
+          >
+            {loading ? "Analyzing Image..." : "✨ Detect Pothole"}
+          </Button>
+        </div>
+
+        {/* Detection Result */}
+        {result && (
+          <div className="mt-7 bg-white rounded-2xl shadow-sm border border-purple-100 p-5 sm:p-7">
+
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+              <h2 className="text-xl font-bold text-gray-800">
+                AI Detection Result
+              </h2>
+
+              <span className={`text-sm font-semibold px-4 py-2 rounded-full ${
+                result.isPothole
+                  ? "bg-red-50 text-red-600"
+                  : "bg-green-50 text-green-700"
+              }`}>
+                {result.isPothole ? "Pothole Detected" : "No Pothole"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+              <div className="bg-[#F8F6FC] rounded-xl p-4">
+                <p className="text-sm text-gray-500">Severity</p>
+                <p className="text-lg font-bold text-purple-700 mt-1">
+                  {result.severity || "Not applicable"}
+                </p>
+              </div>
+
+              <div className="bg-[#F8F6FC] rounded-xl p-4">
+                <p className="text-sm text-gray-500">Confidence</p>
+                <p className="text-lg font-bold text-purple-700 mt-1">
+                  {result.confidence}%
+                </p>
+              </div>
+
+            </div>
+
+            <div className="mt-5">
+              <h3 className="font-semibold text-gray-800 mb-2">
+                Description
+              </h3>
+              <p className="text-sm text-gray-600 leading-6">
+                {result.description}
+              </p>
+            </div>
+
+            {result.impacts?.length > 0 && (
+              <div className="mt-5">
+                <h3 className="font-semibold text-gray-800 mb-2">
+                  Possible Impacts
+                </h3>
+
+                <ul className="space-y-2">
+                  {result.impacts.map((impact, index) => (
+                    <li key={index} className="text-sm text-gray-600 flex gap-2">
+                      <span className="text-purple-600">•</span>
+                      {impact}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="mt-5 bg-purple-50 rounded-xl p-4">
+              <h3 className="font-semibold text-purple-800 mb-2">
+                Repair Suggestion
+              </h3>
+              <p className="text-sm text-gray-600 leading-6">
+                {result.repairSuggestion}
+              </p>
+            </div>
+
+            {/* Save Report */}
+            {result.isPothole && (
+              <div className="mt-7 border-t border-purple-100 pt-6">
+
+                <h2 className="text-xl font-bold text-gray-800 mb-2">
+                  Save Pothole Report
+                </h2>
+
+                <p className="text-sm text-gray-500 mb-5">
+                  Enter the road location to save this detection.
+                </p>
+
+                <div className="space-y-4">
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Pothole ID
+                    </label>
+
+                    <input
+                      value={potholeId}
+                      readOnly
+                      className="w-full rounded-xl border border-gray-200 bg-gray-100 px-4 py-3 text-sm text-gray-600 outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Location
+                    </label>
+
+                    <input
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      placeholder="Enter road or location name"
+                      disabled={saved}
+                      className="w-full rounded-xl border border-purple-200 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-purple-300 disabled:bg-gray-100"
+                    />
+                  </div>
+
+                  <Button
+                    onClick={saveReport}
+                    disabled={saving || saved}
+                    className="w-full sm:w-auto bg-purple-600 hover:bg-purple-700 text-white px-7 py-3 rounded-xl disabled:opacity-50"
+                  >
+                    {saving
+                      ? "Saving Report..."
+                      : saved
+                      ? "✓ Report Saved"
+                      : "Save Report"}
+                  </Button>
+
+                  {saved && (
+                    <p className="text-sm text-green-700 bg-green-50 p-3 rounded-lg">
+                      ✓ Pothole report successfully saved!
+                    </p>
+                  )}
+
+                </div>
+              </div>
+            )}
+
+          </div>
+        )}
 
       </div>
-
-      {/* Bottom Information */}
-
-      <div className="mt-7 text-center">
-
-        <p className="text-sm text-gray-400">
-          Powered by PotholeSense AI | Building Safer Roads 💜
-        </p>
-
-      </div>
-
     </div>
-
-  )
-
+  );
 }
 
-export default Detection
+export default PotholeDetection;
