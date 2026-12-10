@@ -295,8 +295,8 @@ export const loginPothole = async (req, res) => {
         // 5. Store token in HTTP-only cookie
         res.cookie("token", token, {
             httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
+            secure: true,//process.env.NODE_ENV === "production",
+            sameSite: "none",//"lax"
             maxAge: 24 * 60 * 60 * 1000
         });
 
@@ -326,8 +326,8 @@ export const logoutPothole = async (req, res) => {
     try {
         res.clearCookie("token", {
             httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
+            secure: true,
+            sameSite: "none",
             path: "/"
         });
 
