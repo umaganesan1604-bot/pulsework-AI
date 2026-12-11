@@ -46,71 +46,71 @@ jobs:
           VITE_API_URL: https://pulsework-ai-j5sx.onrender.com
           VITE_SOCKET_URL: https://pulsework-ai-j5sx.onrender.com
 
-  # # 2. Backend Tests
-  # backend-test:
-  #   name: Backend Jest Tests
-  #   runs-on: ubuntu-latest
+  # 2. Backend Tests
+  backend-test:
+    name: Backend Jest Tests
+    runs-on: ubuntu-latest
 
-  #   defaults:
-  #     run:
-  #       working-directory: backend
+    defaults:
+      run:
+        working-directory: backend
 
-  #   steps:
-  #     - name: Checkout Repository
-  #       uses: actions/checkout@v4
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-  #     - name: Setup Node.js
-  #       uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 24
-  #         cache: npm
-  #         cache-dependency-path: backend/package-lock.json
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
 
-  #     - name: Install Backend Dependencies
-  #       run: npm ci
+      - name: Install Backend Dependencies
+        run: npm ci
 
-  #     - name: Run Backend Tests
-  #       run: npm test
-  #       env:
-  #         MONGO_URI: ${{ secrets.MONGO_URI }}
-  #         JWT_SECRET: ${{ secrets.JWT_SECRET }}
-  #         NODE_ENV: test
+      - name: Run Backend Tests
+        run: npm test
+        env:
+          TEST_MONGO_URI: ${{ secrets.TEST_MONGO_URI }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          NODE_ENV: test
 
-  # # 3. Snyk Security Scan
-  # snyk-security:
-  #   name: Snyk Security Scan
-  #   runs-on: ubuntu-latest
+  # 3. Snyk Security Scan
+  snyk-security:
+    name: Snyk Security Scan
+    runs-on: ubuntu-latest
 
-  #   steps:
-  #     - name: Checkout Repository
-  #       uses: actions/checkout@v4
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-  #     - name: Setup Node.js
-  #       uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 24
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
-  #     - name: Install Snyk
-  #       run: npm install -g snyk
+      - name: Install Snyk
+        run: npm install -g snyk
 
-  #     # Frontend Security Scan
-  #     - name: Install Frontend Dependencies
-  #       working-directory: frontend
-  #       run: npm ci
+      # Frontend Security Scan
+      - name: Install Frontend Dependencies
+        working-directory: frontend
+        run: npm ci
 
-  #     - name: Scan Frontend Dependencies
-  #       working-directory: frontend
-  #       run: snyk test --severity-threshold=high
-  #       env:
-  #         SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Scan Frontend Dependencies
+        working-directory: frontend
+        run: snyk test --severity-threshold=high
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
-  #     # Backend Security Scan
-  #     - name: Install Backend Dependencies
-  #       working-directory: backend
-  #       run: npm ci
+      # Backend Security Scan
+      - name: Install Backend Dependencies
+        working-directory: backend
+        run: npm ci
 
-  #     - name: Scan Backend Dependencies
-  #       working-directory: backend
-  #       run: snyk test --severity-threshold=high
-  #       env:
-  #         SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Scan Backend Dependencies
+        working-directory: backend
+        run: snyk test --severity-threshold=high
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}

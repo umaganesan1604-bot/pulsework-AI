@@ -1,7 +1,5 @@
-import "dotenv/config";
-import mongoose from "mongoose";
-import connectDB from "../config/db.js";
 
+import "dotenv/config";
 
 import request from "supertest";
 import app from "../app.js";
@@ -12,24 +10,50 @@ import {
     closeTestDB
 } from "./setup.js";
 
+let authCookie;
+
 beforeAll(async () => {
     await connectTestDB();
-});
+}, 30000);
 
 beforeEach(async () => {
     await clearTestDB();
-});
+
+    // Register test admin
+    const registerResponse = await request(app)
+        .post("/api/pothole/register")
+        .send({
+            potholeId: "TEST_ADMIN",
+            password: "test123"
+        });
+
+    expect(registerResponse.status).toBe(201);
+
+    // Login test admin
+    const loginResponse = await request(app)
+        .post("/api/pothole/login")
+        .send({
+            potholeId: "TEST_ADMIN",
+            password: "test123"
+        });
+
+    expect(loginResponse.status).toBe(200);
+
+    // Store JWT token
+    authCookie = `token=${loginResponse.body.token}`;
+}, 30000);
 
 afterAll(async () => {
     await closeTestDB();
-});
+}, 15000);
 
 describe("Pothole API Testing", () => {
 
     // GET
     test("GET potholes", async () => {
         const response = await request(app)
-            .get("/api/pothole");
+            .get("/api/pothole")
+            .set("Cookie", authCookie);
 
         expect(response.status).toBe(200);
     });
@@ -49,6 +73,7 @@ describe("Pothole API Testing", () => {
 
         const response = await request(app)
             .post("/api/pothole")
+            .set("Cookie", authCookie)
             .send(newPothole);
 
         expect(response.status).toBe(201);
@@ -70,11 +95,15 @@ describe("Pothole API Testing", () => {
             imagePublicId: "image123"
         };
 
+        // Create pothole
         const response = await request(app)
             .post("/api/pothole")
+            .set("Cookie", authCookie)
             .send(newPothole);
 
-        let potholeId = response.body.pothole._id;
+        expect(response.status).toBe(201);
+
+        const potholeId = response.body.pothole._id;
 
         const updatedPothole = {
             potholeId: "POT102",
@@ -89,9 +118,11 @@ describe("Pothole API Testing", () => {
 
         const respons = await request(app)
             .put(`/api/pothole/${potholeId}`)
+            .set("Cookie", authCookie)
             .send(updatedPothole);
-        console.log("PUT ERROR:", respons.body);
-        console.log("PUT RESPONSE:", JSON.stringify(respons.body, null, 2));
+
+        console.log("PUT RESPONSE:", respons.body);
+
         expect(respons.status).toBe(200);
     });
 
@@ -108,16 +139,22 @@ describe("Pothole API Testing", () => {
             imagePublicId: "image123"
         };
 
+        // Create pothole
         const response = await request(app)
             .post("/api/pothole")
+            .set("Cookie", authCookie)
             .send(newPothole);
 
-        let potholeId = response.body.pothole._id;
+        expect(response.status).toBe(201);
+
+        const potholeId = response.body.pothole._id;
 
         const respons = await request(app)
-            .delete(`/api/pothole/${potholeId}`);
-        console.log("DELETE ERROR:", respons.body);
-        console.log("DELETE RESPONSE:", JSON.stringify(respons.body, null, 2));
+            .delete(`/api/pothole/${potholeId}`)
+            .set("Cookie", authCookie);
+
+        console.log("DELETE RESPONSE:", respons.body);
+
         expect(respons.status).toBe(200);
         expect(respons.body.message).toBe(
             "Pothole deleted successfully"
