@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "https://pulsework-ai-j5sx.onrender.com"
@@ -12,10 +12,28 @@ const Admin = () => {
     resolved: 0
   })
 
-  const [adminInfo, setAdminInfo] = useState({
-    adminName: "Admin",
-    email: "admin@gmail.com",
-    systemName: "Pothole Detection AI"
+  const [adminInfo, setAdminInfo] = useState(() => {
+    try {
+      const storedSettings = localStorage.getItem("potholeSettings")
+
+      if (storedSettings) {
+        const settings = JSON.parse(storedSettings)
+
+        return {
+          adminName: settings.adminName || "Admin",
+          email: settings.email || "admin@gmail.com",
+          systemName: settings.systemName || "Pothole Detection AI"
+        }
+      }
+    } catch (err) {
+      console.error("Admin information error:", err)
+    }
+
+    return {
+      adminName: "Admin",
+      email: "admin@gmail.com",
+      systemName: "Pothole Detection AI"
+    }
   })
 
   const [loading, setLoading] = useState(true)
@@ -77,8 +95,10 @@ const Admin = () => {
 
   useEffect(() => {
 
-    fetchStats()
-    fetchAdminInfo()
+    const initialFetch = setTimeout(() => {
+      fetchStats()
+      fetchAdminInfo()
+    }, 0)
 
     const interval = setInterval(() => {
       fetchStats()
@@ -92,6 +112,7 @@ const Admin = () => {
     window.addEventListener("potholeUpdated", handleUpdate)
 
     return () => {
+      clearTimeout(initialFetch)
       clearInterval(interval)
       window.removeEventListener("potholeUpdated", handleUpdate)
     }

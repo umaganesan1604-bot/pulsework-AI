@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import  { useState, useEffect } from 'react';
 import axios from 'axios';
 
 const API_BASE_URL =
@@ -47,9 +47,13 @@ const Reports = ({ reports = [] }) => {
         }
     };
 
-    useEffect(() => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
         getReports();
-    }, []);
+    }, 0);
+
+    return () => clearTimeout(timer);
+}, []);
 
     // Handle Add Form Input
     const handleAddChange = (e) => {

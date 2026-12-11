@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import  { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { getProfile } from "../services/PotholeApi";
 
@@ -14,7 +14,7 @@ function ProtectedRoute() {
             try {
                 await getProfile();
                 setIsAuthenticated(true);
-            } catch (error) {
+            } catch {
                 setIsAuthenticated(false);
             } finally {
                 setLoading(false);

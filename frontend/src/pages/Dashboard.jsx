@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import socket from '../services/socket';
 
@@ -100,8 +100,15 @@ function Dashboard() {
     // Dashboard and Socket.io Events
     useEffect(() => {
 
-        fetchStats();
-        fetchActivities();
+        // Schedule initial API calls outside the effect body
+        const initialFetch = setTimeout(() => {
+            fetchStats();
+            fetchActivities();
+
+            if (socket.connected) {
+                setSocketConnected(true);
+            }
+        }, 0);
 
         const handleUpdate = () => {
             fetchStats();
@@ -174,11 +181,9 @@ function Dashboard() {
         // Connect socket
         socket.connect();
 
-        if (socket.connected) {
-            setSocketConnected(true);
-        }
-
         return () => {
+
+            clearTimeout(initialFetch);
 
             window.removeEventListener("potholeUpdated", handleUpdate);
 
