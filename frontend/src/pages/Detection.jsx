@@ -2,6 +2,9 @@
 import { useState, useEffect } from "react";
 import { Button } from "../components/ui/button";
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "https://pulsework-ai-j5sx.onrender.com";
+
 function PotholeDetection() {
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -51,7 +54,7 @@ function PotholeDetection() {
       formData.append("image", image);
 
       const response = await fetch(
-        "http://localhost:5000/api/ai/detect",
+        `${API_BASE_URL}/api/ai/detect`,
         {
           method: "POST",
           credentials: "include",
@@ -60,6 +63,7 @@ function PotholeDetection() {
       );
 
       const data = await response.json();
+
       if (!response.ok) {
         throw new Error(data.message || "Detection failed");
       }
@@ -100,7 +104,7 @@ function PotholeDetection() {
       formData.append("detectedDate", new Date().toISOString());
 
       const response = await fetch(
-        "http://localhost:5000/api/pothole",
+        `${API_BASE_URL}/api/pothole`,
         {
           method: "POST",
           credentials: "include",
@@ -109,6 +113,7 @@ function PotholeDetection() {
       );
 
       const data = await response.json();
+
       if (!response.ok) {
         throw new Error(data.message || "Unable to save report");
       }

@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
+const API_BASE_URL =
+    import.meta.env.VITE_API_URL || "https://pulsework-ai-j5sx.onrender.com";
+
 const api = axios.create({
-    baseURL: "http://localhost:5000/api/pothole",
+    baseURL: `${API_BASE_URL}/api/pothole`,
     withCredentials: true
 });
 

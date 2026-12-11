@@ -1,6 +1,9 @@
 
 import React, { useState, useEffect } from 'react'
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "https://pulsework-ai-j5sx.onrender.com"
+
 const Admin = () => {
 
   const [stats, setStats] = useState({
@@ -41,7 +44,7 @@ const Admin = () => {
   const fetchStats = async () => {
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/pothole/dashboard/stats`,
+        `${API_BASE_URL}/api/pothole/dashboard/stats`,
         {
           method: "GET",
           credentials: "include"

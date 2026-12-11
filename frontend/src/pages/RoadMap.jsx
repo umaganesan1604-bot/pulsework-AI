@@ -12,6 +12,10 @@ import {
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
+// Backend API URL
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || 'https://pulsework-ai-j5sx.onrender.com'
+
 // Marker colors
 const getMarkerColor = (severity) => {
   if (severity === 'High') return '#ef4444'
@@ -21,7 +25,6 @@ const getMarkerColor = (severity) => {
 
 // Custom map marker
 const createMarkerIcon = (severity) => {
-
   const color = getMarkerColor(severity)
 
   return L.divIcon({
@@ -43,11 +46,9 @@ const createMarkerIcon = (severity) => {
 
 // Automatically adjust map view
 const MapUpdater = ({ locations }) => {
-
   const map = useMap()
 
   useEffect(() => {
-
     if (locations.length === 1) {
       map.setView(locations[0].coordinates, 13)
     } else if (locations.length > 1) {
@@ -57,14 +58,12 @@ const MapUpdater = ({ locations }) => {
 
       map.fitBounds(bounds, { padding: [40, 40] })
     }
-
   }, [locations, map])
 
   return null
 }
 
 const RoadMap = () => {
-
   const [potholes, setPotholes] = useState([])
   const [coordinates, setCoordinates] = useState({})
   const [loading, setLoading] = useState(true)
@@ -77,13 +76,10 @@ const RoadMap = () => {
 
   // Fetch existing MongoDB pothole records
   useEffect(() => {
-
     const fetchPotholes = async () => {
-
       try {
-
         const response = await fetch(
-          'http://localhost:5000/api/pothole',
+          `${API_BASE_URL}/api/pothole`,
           {
             method: 'GET',
             credentials: 'include'
@@ -97,27 +93,19 @@ const RoadMap = () => {
         }
 
         setPotholes(Array.isArray(data) ? data : [])
-
       } catch (err) {
-
         setError(err.message)
         console.error('Road Map Error:', err)
-
       } finally {
-
         setLoading(false)
-
       }
-
     }
 
     fetchPotholes()
-
   }, [])
 
   // Convert location names into approximate map coordinates
   useEffect(() => {
-
     const locations = [
       ...new Set(
         potholes
@@ -132,15 +120,12 @@ const RoadMap = () => {
     const controller = new AbortController()
 
     const geocodeLocations = async () => {
-
       setMapLoading(true)
 
       const results = {}
 
       try {
-
         for (let i = 0; i < locations.length; i++) {
-
           if (!active) return
 
           // Respect public geocoding service rate limits
@@ -166,34 +151,25 @@ const RoadMap = () => {
           const data = await response.json()
 
           if (data.length > 0) {
-
             results[locations[i]] = [
               Number(data[0].lat),
               Number(data[0].lon)
             ]
-
           }
-
         }
 
         if (active) {
           setCoordinates(results)
         }
-
       } catch (err) {
-
         if (err.name !== 'AbortError') {
           console.error('Location geocoding error:', err)
         }
-
       } finally {
-
         if (active) {
           setMapLoading(false)
         }
-
       }
-
     }
 
     geocodeLocations()
@@ -202,14 +178,11 @@ const RoadMap = () => {
       active = false
       controller.abort()
     }
-
   }, [potholes])
 
   // Search and filter
   const filteredPotholes = useMemo(() => {
-
     return potholes.filter(item => {
-
       const matchesSearch =
         item.location?.toLowerCase().includes(search.toLowerCase()) ||
         item.potholeId?.toLowerCase().includes(search.toLowerCase())
@@ -223,18 +196,14 @@ const RoadMap = () => {
         item.status === statusFilter
 
       return matchesSearch && matchesSeverity && matchesStatus
-
     })
-
   }, [potholes, search, severityFilter, statusFilter])
 
   // Group reports by location to avoid overlapping markers
   const locationGroups = useMemo(() => {
-
     const groups = {}
 
     filteredPotholes.forEach(item => {
-
       const location = item.location?.trim()
 
       if (!location || !coordinates[location]) return
@@ -248,11 +217,9 @@ const RoadMap = () => {
       }
 
       groups[location].potholes.push(item)
-
     })
 
     return Object.values(groups)
-
   }, [filteredPotholes, coordinates])
 
   // Statistics
@@ -298,31 +265,22 @@ const RoadMap = () => {
   ]
 
   const getGroupSeverity = (items) => {
-
     if (items.some(item => item.severity === 'High')) return 'High'
-
     if (items.some(item => item.severity === 'Medium')) return 'Medium'
-
     return 'Low'
-
   }
 
   return (
-
     <div className="flex-1 min-w-0 bg-[#faf8ff] p-5 md:p-8 min-h-screen">
 
       {/* Heading */}
-
       <div className="mb-8">
-
         <div className="flex items-center gap-3">
-
           <div className="w-12 h-12 rounded-xl bg-violet-100 flex items-center justify-center text-2xl">
             🗺️
           </div>
 
           <div>
-
             <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
               Road Map
             </h1>
@@ -330,32 +288,23 @@ const RoadMap = () => {
             <p className="text-sm text-violet-600 font-medium">
               Interactive Pothole Monitoring
             </p>
-
           </div>
-
         </div>
 
         <p className="text-gray-500 mt-3">
           Explore reported pothole locations and monitor road conditions.
         </p>
-
       </div>
 
       {/* Statistics */}
-
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
-
         {statCards.map((card, index) => (
-
           <div
             key={index}
             className="bg-white p-5 rounded-2xl border border-purple-100 shadow-sm hover:shadow-md transition"
           >
-
             <div className="flex justify-between items-center">
-
               <div>
-
                 <p className="text-sm text-gray-500 font-medium">
                   {card.title}
                 </p>
@@ -363,31 +312,23 @@ const RoadMap = () => {
                 <h2 className="text-3xl font-bold text-gray-800 mt-2">
                   {loading ? '...' : card.value}
                 </h2>
-
               </div>
 
               <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl ${card.color}`}>
                 {card.icon}
               </div>
-
             </div>
-
           </div>
-
         ))}
-
       </div>
 
       {/* Search and Filters */}
-
       <div className="bg-white rounded-2xl p-5 border border-purple-100 shadow-sm mb-6">
-
         <h2 className="font-bold text-gray-800 mb-4">
           Search and Filter Locations
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-
           <input
             type="text"
             value={search}
@@ -401,12 +342,10 @@ const RoadMap = () => {
             onChange={e => setSeverityFilter(e.target.value)}
             className="w-full px-4 py-3 rounded-xl border border-purple-200 bg-[#faf9ff] outline-none focus:ring-2 focus:ring-violet-400"
           >
-
             <option value="All">All Severities</option>
             <option value="Low">Low Severity</option>
             <option value="Medium">Medium Severity</option>
             <option value="High">High Severity</option>
-
           </select>
 
           <select
@@ -414,28 +353,19 @@ const RoadMap = () => {
             onChange={e => setStatusFilter(e.target.value)}
             className="w-full px-4 py-3 rounded-xl border border-purple-200 bg-[#faf9ff] outline-none focus:ring-2 focus:ring-violet-400"
           >
-
             <option value="All">All Status</option>
             <option value="Pending">Pending</option>
             <option value="In Progress">In Progress</option>
             <option value="Resolved">Resolved</option>
-
           </select>
-
         </div>
-
       </div>
 
       {/* Map Section */}
-
       <div className="bg-white rounded-2xl border border-purple-100 shadow-sm overflow-hidden">
-
         <div className="p-5 md:p-6 border-b border-purple-100">
-
           <div className="flex flex-wrap justify-between items-center gap-3">
-
             <div>
-
               <h2 className="text-xl font-bold text-gray-800">
                 Pothole Location Map
               </h2>
@@ -443,11 +373,9 @@ const RoadMap = () => {
               <p className="text-sm text-gray-500 mt-1">
                 {locationGroups.length} mapped areas found
               </p>
-
             </div>
 
             <div className="flex flex-wrap gap-3 text-xs font-medium">
-
               <span className="flex items-center gap-1">
                 <span className="w-3 h-3 rounded-full bg-red-500"></span>
                 High
@@ -462,29 +390,20 @@ const RoadMap = () => {
                 <span className="w-3 h-3 rounded-full bg-green-500"></span>
                 Low
               </span>
-
             </div>
-
           </div>
-
         </div>
 
         {loading ? (
-
           <div className="h-[450px] flex items-center justify-center text-violet-600">
             Loading pothole records...
           </div>
-
         ) : error ? (
-
           <div className="h-[450px] flex items-center justify-center text-red-500 p-5 text-center">
             {error}
           </div>
-
         ) : (
-
           <div className="relative">
-
             {mapLoading && (
               <div className="absolute top-3 left-3 z-[1000] bg-white px-4 py-2 rounded-lg shadow text-xs text-violet-700">
                 Locating reported areas...
@@ -497,7 +416,6 @@ const RoadMap = () => {
               scrollWheelZoom={true}
               className="w-full h-[450px] md:h-[550px] z-0"
             >
-
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -506,7 +424,6 @@ const RoadMap = () => {
               <MapUpdater locations={locationGroups} />
 
               {locationGroups.map(group => (
-
                 <Marker
                   key={group.location}
                   position={group.coordinates}
@@ -514,11 +431,8 @@ const RoadMap = () => {
                     getGroupSeverity(group.potholes)
                   )}
                 >
-
                   <Popup>
-
                     <div className="min-w-[190px] max-w-[260px]">
-
                       <h3 className="font-bold text-violet-800 text-base mb-2">
                         📍 {group.location}
                       </h3>
@@ -528,12 +442,10 @@ const RoadMap = () => {
                       </p>
 
                       {group.potholes.map(item => (
-
                         <div
                           key={item._id}
                           className="border-t border-gray-200 py-2"
                         >
-
                           <p className="font-semibold text-gray-800">
                             {item.potholeId}
                           </p>
@@ -549,43 +461,27 @@ const RoadMap = () => {
                           <p className="text-xs text-gray-500 mt-1">
                             {item.description}
                           </p>
-
                         </div>
-
                       ))}
-
                     </div>
-
                   </Popup>
-
                 </Marker>
-
               ))}
-
             </MapContainer>
-
           </div>
-
         )}
 
         {/* No coordinates found */}
-
         {!loading && !error && locationGroups.length === 0 && (
-
           <div className="p-5 text-center text-sm text-gray-500">
             No matching locations could be displayed on the map. Check the location names or filters below.
           </div>
-
         )}
-
       </div>
 
       {/* Location Records */}
-
       <div className="mt-8 bg-white rounded-2xl border border-purple-100 shadow-sm overflow-hidden">
-
         <div className="p-5 border-b border-purple-100">
-
           <h2 className="text-xl font-bold text-gray-800">
             Reported Locations
           </h2>
@@ -593,15 +489,11 @@ const RoadMap = () => {
           <p className="text-sm text-gray-500 mt-1">
             Pothole records matching your selected filters.
           </p>
-
         </div>
 
         <div className="overflow-x-auto">
-
           <table className="w-full text-left">
-
             <thead className="bg-purple-50 text-gray-600 text-sm">
-
               <tr>
                 <th className="p-4">Pothole ID</th>
                 <th className="p-4">Location</th>
@@ -609,18 +501,14 @@ const RoadMap = () => {
                 <th className="p-4">Status</th>
                 <th className="p-4">Map</th>
               </tr>
-
             </thead>
 
             <tbody>
-
               {filteredPotholes.map(item => (
-
                 <tr
                   key={item._id}
                   className="border-t border-purple-50 hover:bg-purple-50/50"
                 >
-
                   <td className="p-4 font-semibold text-gray-800">
                     {item.potholeId}
                   </td>
@@ -630,7 +518,6 @@ const RoadMap = () => {
                   </td>
 
                   <td className="p-4">
-
                     <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                       item.severity === 'High'
                         ? 'bg-red-100 text-red-600'
@@ -640,7 +527,6 @@ const RoadMap = () => {
                     }`}>
                       {item.severity}
                     </span>
-
                   </td>
 
                   <td className="p-4 text-sm text-gray-600">
@@ -648,7 +534,6 @@ const RoadMap = () => {
                   </td>
 
                   <td className="p-4 text-sm">
-
                     {coordinates[item.location?.trim()] ? (
                       <span className="text-green-600 font-semibold">
                         Mapped
@@ -658,35 +543,24 @@ const RoadMap = () => {
                         Not located
                       </span>
                     )}
-
                   </td>
-
                 </tr>
-
               ))}
 
               {filteredPotholes.length === 0 && (
-
                 <tr>
                   <td colSpan="5" className="p-8 text-center text-gray-400">
                     No pothole records found.
                   </td>
                 </tr>
-
               )}
-
             </tbody>
-
           </table>
-
         </div>
-
       </div>
 
       {/* Footer Note */}
-
       <div className="mt-7 p-5 bg-violet-50 border border-violet-100 rounded-2xl">
-
         <p className="text-sm text-violet-700">
           💜 PotholeSense AI – Monitoring road conditions for safer journeys.
         </p>
@@ -694,13 +568,10 @@ const RoadMap = () => {
         <p className="text-xs text-violet-500 mt-2">
           Map markers represent approximate geocoded areas, not exact pothole coordinates. Map data © OpenStreetMap contributors.
         </p>
-
       </div>
 
     </div>
-
   )
-
 }
 
 export default RoadMap
